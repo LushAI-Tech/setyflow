@@ -29,7 +29,9 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: minutes(15) } })
   @Post('sign-up')
-  async signUp(@Body({ schema: signUpSchema }) body: SignUpDto): Promise<PublicUser> {
+  async signUp(
+    @Body({ schema: signUpSchema }) body: SignUpDto,
+  ): Promise<PublicUser> {
     const user = await this.credentials.register(body);
     await this.signInService.signIn(user.id, { method: 'password' });
     return user;
@@ -40,7 +42,9 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: minutes(15) } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body({ schema: loginSchema }) body: LoginDto): Promise<PublicUser> {
+  async login(
+    @Body({ schema: loginSchema }) body: LoginDto,
+  ): Promise<PublicUser> {
     const user = await this.credentials.verify(body);
     if (!user) throw new UnauthorizedException('Invalid email or password');
     await this.signInService.signIn(user.id, { method: 'password' });

@@ -4,41 +4,44 @@ import { Link, useLocation } from 'react-router'
 import { Alert, Button, TextField } from '@setlist/design-system'
 import { AuthLayout } from '../components/AuthLayout'
 import { PasswordField } from '../components/PasswordField'
+import { useLoginMutation } from '../api/auth'
 import { ApiError } from '../lib/api'
 import { type Errors, hasErrors, validateLogin } from '../lib/validation'
-import { useAuthStore } from '../stores/auth-store'
 
 export function LoginPage() {
-  const login = useAuthStore((s) => s.login)
+  const login = useLoginMutation()
   const location = useLocation()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Errors<'email' | 'password'>>({})
   const [formError, setFormError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  // Stay disabled after success too, while the route guard redirects.
+  const submitting = login.isPending || login.isSuccess
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors = validateLogin({ email, password })
     setErrors(nextErrors)
     setFormError(null)
     if (hasErrors(nextErrors)) return
 
-    setSubmitting(true)
-    try {
-      // On success the store flips to "authenticated" and the route guard
-      // redirects (back to where the user came from, or home).
-      await login({ email: email.trim(), password })
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrors(error.fieldErrors)
-        setFormError(error.message)
-      } else {
-        setFormError('Something went wrong. Please try again.')
-      }
-      setSubmitting(false)
-    }
+    // On success the mutation updates the /auth/me cache, the auth store
+    // follows, and the route guard redirects (back to where the user came
+    // from, or home).
+    login.mutate(
+      { email: email.trim(), password },
+      {
+        onError: (error) => {
+          if (error instanceof ApiError) {
+            setErrors(error.fieldErrors)
+            setFormError(error.message)
+          } else {
+            setFormError('Something went wrong. Please try again.')
+          }
+        },
+      },
+    )
   }
 
   return (

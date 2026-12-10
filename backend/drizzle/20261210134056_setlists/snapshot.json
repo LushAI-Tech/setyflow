@@ -1,0 +1,2674 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2e40cba3-af01-48b3-9b49-ea1b01c02da6",
+  "prevIds": [
+    "763a3d38-12cf-476b-b723-6aaee2388608"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "band_role"
+      ],
+      "writes": [
+        "s|enum|public.band_role",
+        "n|enum|public.band_role",
+        "e|enum|public.band_role",
+        "n|type|public.band_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_live_status"
+      ],
+      "writes": [
+        "s|enum|public.item_live_status",
+        "n|enum|public.item_live_status",
+        "e|enum|public.item_live_status",
+        "n|type|public.item_live_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_transition"
+      ],
+      "writes": [
+        "s|enum|public.item_transition",
+        "n|enum|public.item_transition",
+        "e|enum|public.item_transition",
+        "n|type|public.item_transition"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setlist_item_type"
+      ],
+      "writes": [
+        "s|enum|public.setlist_item_type",
+        "n|enum|public.setlist_item_type",
+        "e|enum|public.setlist_item_type",
+        "n|type|public.setlist_item_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setlist_role"
+      ],
+      "writes": [
+        "s|enum|public.setlist_role",
+        "n|enum|public.setlist_role",
+        "e|enum|public.setlist_role",
+        "n|type|public.setlist_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setlist_status"
+      ],
+      "writes": [
+        "s|enum|public.setlist_status",
+        "n|enum|public.setlist_status",
+        "e|enum|public.setlist_status",
+        "n|type|public.setlist_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "band_members"
+      ],
+      "writes": [
+        "s|tbl|public.band_members",
+        "n|tbl|public.band_members",
+        "e|tbl|public.band_members",
+        "n|rel|public.band_members",
+        "n|type|public.band_members",
+        "n|rel|public.band_members_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.band_role"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "bands"
+      ],
+      "writes": [
+        "s|tbl|public.bands",
+        "n|tbl|public.bands",
+        "e|tbl|public.bands",
+        "n|rel|public.bands",
+        "n|type|public.bands",
+        "n|rel|public.bands_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_items"
+      ],
+      "writes": [
+        "s|tbl|public.setlist_items",
+        "n|tbl|public.setlist_items",
+        "e|tbl|public.setlist_items",
+        "n|rel|public.setlist_items",
+        "n|type|public.setlist_items",
+        "n|rel|public.setlist_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.setlist_item_type",
+        "n|enum|public.item_transition",
+        "n|enum|public.item_live_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_shares"
+      ],
+      "writes": [
+        "s|tbl|public.setlist_shares",
+        "n|tbl|public.setlist_shares",
+        "e|tbl|public.setlist_shares",
+        "n|rel|public.setlist_shares",
+        "n|type|public.setlist_shares",
+        "n|rel|public.setlist_shares_pkey",
+        "n|rel|public.setlist_shares_setlist_user_unique",
+        "n|rel|public.setlist_shares_setlist_band_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.setlist_role"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlists"
+      ],
+      "writes": [
+        "s|tbl|public.setlists",
+        "n|tbl|public.setlists",
+        "e|tbl|public.setlists",
+        "n|rel|public.setlists",
+        "n|type|public.setlists",
+        "n|rel|public.setlists_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.setlist_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "songs"
+      ],
+      "writes": [
+        "s|tbl|public.songs",
+        "n|tbl|public.songs",
+        "e|tbl|public.songs",
+        "n|rel|public.songs",
+        "n|type|public.songs",
+        "n|rel|public.songs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "band_members",
+        "band_members_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.band_members_user_id_idx",
+        "n|idx|public.band_members_user_id_idx",
+        "e|idx|public.band_members_user_id_idx",
+        "n|rel|public.band_members_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.band_members",
+        "n|sch|public",
+        "n|col|public.band_members.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlist_items",
+        "setlist_items_setlist_position_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlist_items_setlist_position_idx",
+        "n|idx|public.setlist_items_setlist_position_idx",
+        "e|idx|public.setlist_items_setlist_position_idx",
+        "n|rel|public.setlist_items_setlist_position_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_items",
+        "n|sch|public",
+        "n|col|public.setlist_items.setlist_id",
+        "n|col|public.setlist_items.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlist_items",
+        "setlist_items_song_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlist_items_song_id_idx",
+        "n|idx|public.setlist_items_song_id_idx",
+        "e|idx|public.setlist_items_song_id_idx",
+        "n|rel|public.setlist_items_song_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_items",
+        "n|sch|public",
+        "n|col|public.setlist_items.song_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlist_shares",
+        "setlist_shares_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlist_shares_user_id_idx",
+        "n|idx|public.setlist_shares_user_id_idx",
+        "e|idx|public.setlist_shares_user_id_idx",
+        "n|rel|public.setlist_shares_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_shares",
+        "n|sch|public",
+        "n|col|public.setlist_shares.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlist_shares",
+        "setlist_shares_band_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlist_shares_band_id_idx",
+        "n|idx|public.setlist_shares_band_id_idx",
+        "e|idx|public.setlist_shares_band_id_idx",
+        "n|rel|public.setlist_shares_band_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_shares",
+        "n|sch|public",
+        "n|col|public.setlist_shares.band_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlists",
+        "setlists_band_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlists_band_id_idx",
+        "n|idx|public.setlists_band_id_idx",
+        "e|idx|public.setlists_band_id_idx",
+        "n|rel|public.setlists_band_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlists.band_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlists",
+        "setlists_owner_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlists_owner_user_id_idx",
+        "n|idx|public.setlists_owner_user_id_idx",
+        "e|idx|public.setlists_owner_user_id_idx",
+        "n|rel|public.setlists_owner_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlists.owner_user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "songs",
+        "songs_band_title_idx"
+      ],
+      "writes": [
+        "s|idx|public.songs_band_title_idx",
+        "n|idx|public.songs_band_title_idx",
+        "e|idx|public.songs_band_title_idx",
+        "n|rel|public.songs_band_title_idx"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|col|public.songs.band_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "songs",
+        "songs_owner_title_idx"
+      ],
+      "writes": [
+        "s|idx|public.songs_owner_title_idx",
+        "n|idx|public.songs_owner_title_idx",
+        "e|idx|public.songs_owner_title_idx",
+        "n|rel|public.songs_owner_title_idx"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|col|public.songs.owner_user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "band_members"
+      ],
+      "writes": [
+        "s|fk|public.band_members.band_members_band_id_bands_id_fkey",
+        "n|fk|public.band_members.band_members_band_id_bands_id_fkey",
+        "e|fk|public.band_members.band_members_band_id_bands_id_fkey",
+        "n|con|public.band_members.band_members_band_id_bands_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.band_members",
+        "n|sch|public",
+        "n|tbl|public.bands",
+        "n|sch|public",
+        "n|col|public.band_members.band_id",
+        "n|col|public.bands.id",
+        "e|uniqueness|public.bands.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "band_members"
+      ],
+      "writes": [
+        "s|fk|public.band_members.band_members_user_id_users_id_fkey",
+        "n|fk|public.band_members.band_members_user_id_users_id_fkey",
+        "e|fk|public.band_members.band_members_user_id_users_id_fkey",
+        "n|con|public.band_members.band_members_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.band_members",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.band_members.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bands"
+      ],
+      "writes": [
+        "s|fk|public.bands.bands_created_by_users_id_fkey",
+        "n|fk|public.bands.bands_created_by_users_id_fkey",
+        "e|fk|public.bands.bands_created_by_users_id_fkey",
+        "n|con|public.bands.bands_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bands",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bands.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_items"
+      ],
+      "writes": [
+        "s|fk|public.setlist_items.setlist_items_setlist_id_setlists_id_fkey",
+        "n|fk|public.setlist_items.setlist_items_setlist_id_setlists_id_fkey",
+        "e|fk|public.setlist_items.setlist_items_setlist_id_setlists_id_fkey",
+        "n|con|public.setlist_items.setlist_items_setlist_id_setlists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_items",
+        "n|sch|public",
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlist_items.setlist_id",
+        "n|col|public.setlists.id",
+        "e|uniqueness|public.setlists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_items"
+      ],
+      "writes": [
+        "s|fk|public.setlist_items.setlist_items_song_id_songs_id_fkey",
+        "n|fk|public.setlist_items.setlist_items_song_id_songs_id_fkey",
+        "e|fk|public.setlist_items.setlist_items_song_id_songs_id_fkey",
+        "n|con|public.setlist_items.setlist_items_song_id_songs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_items",
+        "n|sch|public",
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|col|public.setlist_items.song_id",
+        "n|col|public.songs.id",
+        "e|uniqueness|public.songs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_shares"
+      ],
+      "writes": [
+        "s|fk|public.setlist_shares.setlist_shares_setlist_id_setlists_id_fkey",
+        "n|fk|public.setlist_shares.setlist_shares_setlist_id_setlists_id_fkey",
+        "e|fk|public.setlist_shares.setlist_shares_setlist_id_setlists_id_fkey",
+        "n|con|public.setlist_shares.setlist_shares_setlist_id_setlists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_shares",
+        "n|sch|public",
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlist_shares.setlist_id",
+        "n|col|public.setlists.id",
+        "e|uniqueness|public.setlists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_shares"
+      ],
+      "writes": [
+        "s|fk|public.setlist_shares.setlist_shares_user_id_users_id_fkey",
+        "n|fk|public.setlist_shares.setlist_shares_user_id_users_id_fkey",
+        "e|fk|public.setlist_shares.setlist_shares_user_id_users_id_fkey",
+        "n|con|public.setlist_shares.setlist_shares_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_shares",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlist_shares.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_shares"
+      ],
+      "writes": [
+        "s|fk|public.setlist_shares.setlist_shares_band_id_bands_id_fkey",
+        "n|fk|public.setlist_shares.setlist_shares_band_id_bands_id_fkey",
+        "e|fk|public.setlist_shares.setlist_shares_band_id_bands_id_fkey",
+        "n|con|public.setlist_shares.setlist_shares_band_id_bands_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_shares",
+        "n|sch|public",
+        "n|tbl|public.bands",
+        "n|sch|public",
+        "n|col|public.setlist_shares.band_id",
+        "n|col|public.bands.id",
+        "e|uniqueness|public.bands.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_shares"
+      ],
+      "writes": [
+        "s|fk|public.setlist_shares.setlist_shares_added_by_users_id_fkey",
+        "n|fk|public.setlist_shares.setlist_shares_added_by_users_id_fkey",
+        "e|fk|public.setlist_shares.setlist_shares_added_by_users_id_fkey",
+        "n|con|public.setlist_shares.setlist_shares_added_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_shares",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlist_shares.added_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlists"
+      ],
+      "writes": [
+        "s|fk|public.setlists.setlists_band_id_bands_id_fkey",
+        "n|fk|public.setlists.setlists_band_id_bands_id_fkey",
+        "e|fk|public.setlists.setlists_band_id_bands_id_fkey",
+        "n|con|public.setlists.setlists_band_id_bands_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|tbl|public.bands",
+        "n|sch|public",
+        "n|col|public.setlists.band_id",
+        "n|col|public.bands.id",
+        "e|uniqueness|public.bands.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlists"
+      ],
+      "writes": [
+        "s|fk|public.setlists.setlists_owner_user_id_users_id_fkey",
+        "n|fk|public.setlists.setlists_owner_user_id_users_id_fkey",
+        "e|fk|public.setlists.setlists_owner_user_id_users_id_fkey",
+        "n|con|public.setlists.setlists_owner_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlists.owner_user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlists"
+      ],
+      "writes": [
+        "s|fk|public.setlists.setlists_created_by_users_id_fkey",
+        "n|fk|public.setlists.setlists_created_by_users_id_fkey",
+        "e|fk|public.setlists.setlists_created_by_users_id_fkey",
+        "n|con|public.setlists.setlists_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlists.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "songs"
+      ],
+      "writes": [
+        "s|fk|public.songs.songs_band_id_bands_id_fkey",
+        "n|fk|public.songs.songs_band_id_bands_id_fkey",
+        "e|fk|public.songs.songs_band_id_bands_id_fkey",
+        "n|con|public.songs.songs_band_id_bands_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|tbl|public.bands",
+        "n|sch|public",
+        "n|col|public.songs.band_id",
+        "n|col|public.bands.id",
+        "e|uniqueness|public.bands.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "songs"
+      ],
+      "writes": [
+        "s|fk|public.songs.songs_owner_user_id_users_id_fkey",
+        "n|fk|public.songs.songs_owner_user_id_users_id_fkey",
+        "e|fk|public.songs.songs_owner_user_id_users_id_fkey",
+        "n|con|public.songs.songs_owner_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.songs.owner_user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "band_members",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bands",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_shares",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlists",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "songs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "band_role",
+        "values": [
+          "owner",
+          "admin",
+          "member"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_live_status",
+        "values": [
+          "planned",
+          "played",
+          "skipped"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_transition",
+        "values": [
+          "stop",
+          "segue",
+          "pause"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_item_type",
+        "values": [
+          "song",
+          "break",
+          "set_divider",
+          "encore",
+          "note"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_role",
+        "values": [
+          "editor",
+          "viewer"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_status",
+        "values": [
+          "draft",
+          "ready",
+          "performed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "band_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "role",
+        "type": "band_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'member'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "joined_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "type",
+        "type": "setlist_item_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "song_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "title",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "key",
+        "type": "varchar(4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "bpm",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "duration_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "capo",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "tuning",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "lead_vocal",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "transition",
+        "type": "item_transition",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'stop'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "live_status",
+        "type": "item_live_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'planned'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "played_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "band_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "role",
+        "type": "setlist_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "added_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "added_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "band_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "owner_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "name",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "event_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "venue",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "target_duration_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "status",
+        "type": "setlist_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "band_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "owner_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "title",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "artist",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "key",
+        "type": "varchar(4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "bpm",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "time_signature",
+        "type": "varchar(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "duration_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "capo",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "tuning",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "chart",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "reference_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "tags",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "band_members_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_setlist_position_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "setlist_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_song_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "song_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_band_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "band_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_band_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "band_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_owner_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_band_title_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "band_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"title\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_owner_title_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"title\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "band_members_band_id_bands_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "band_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bands",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "band_members_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "bands_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_setlist_id_setlists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setlist_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "setlists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_song_id_songs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "song_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "songs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_setlist_id_setlists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setlist_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "setlists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_band_id_bands_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "band_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bands",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_added_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "added_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_band_id_bands_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "band_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bands",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_owner_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_band_id_bands_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "band_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bands",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_owner_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "band_members",
+        "name": "band_members_pkey",
+        "columns": [
+          "band_id",
+          "user_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "bands_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_setlist_user_unique",
+        "nameExplicit": true,
+        "columns": [
+          "setlist_id",
+          "user_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_setlist_band_unique",
+        "nameExplicit": true,
+        "columns": [
+          "setlist_id",
+          "band_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_song_has_source",
+        "value": "\"type\" <> 'song' OR \"song_id\" IS NOT NULL OR \"title\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_song_id_only_for_songs",
+        "value": "\"type\" = 'song' OR \"song_id\" IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_position_nonnegative",
+        "value": "\"position\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_key_format",
+        "value": "\"key\" ~ '^[A-G](#|b)?m?$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_bpm_range",
+        "value": "\"bpm\" BETWEEN 20 AND 400",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_duration_nonnegative",
+        "value": "\"duration_sec\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_items",
+        "name": "setlist_items_capo_range",
+        "value": "\"capo\" BETWEEN 0 AND 12",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_shares",
+        "name": "setlist_shares_one_grantee",
+        "value": "(\"user_id\" IS NULL) <> (\"band_id\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_one_owner",
+        "value": "(\"band_id\" IS NULL) <> (\"owner_user_id\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_target_duration_nonnegative",
+        "value": "\"target_duration_sec\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_one_owner",
+        "value": "(\"band_id\" IS NULL) <> (\"owner_user_id\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_key_format",
+        "value": "\"key\" ~ '^[A-G](#|b)?m?$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_bpm_range",
+        "value": "\"bpm\" BETWEEN 20 AND 400",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_duration_nonnegative",
+        "value": "\"duration_sec\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_capo_range",
+        "value": "\"capo\" BETWEEN 0 AND 12",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_time_signature_format",
+        "value": "\"time_signature\" ~ '^[0-9]{1,2}/[0-9]{1,2}$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

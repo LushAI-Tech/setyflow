@@ -1,26 +1,5 @@
 import { create } from 'zustand'
-import { api, ApiError } from '../lib/api'
-
-/** The user as the backend returns it (`PublicUser`). */
-export interface User {
-  id: string
-  email: string
-  displayName: string
-  avatarUrl: string | null
-  emailVerified: boolean
-  createdAt: string
-}
-
-export interface LoginInput {
-  email: string
-  password: string
-}
-
-export interface SignUpInput {
-  email: string
-  password: string
-  displayName: string
-}
+import type { User } from '../api/auth'
 
 /**
  * `unknown` until the first `/auth/me` answers, so routes don't flash the
@@ -31,55 +10,38 @@ export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous'
 interface AuthState {
   user: User | null
   status: AuthStatus
-  /** Asks the backend who the session cookie belongs to. Safe to call repeatedly. */
-  loadSession: () => Promise<void>
-  /** Throws `ApiError` (401 wrong credentials, 400 field errors, 429 rate limit). */
-  login: (input: LoginInput) => Promise<User>
-  /** Throws `ApiError` (409 email taken, 400 field errors, 429 rate limit). */
-  signUp: (input: SignUpInput) => Promise<User>
-  logout: () => Promise<void>
+  /**
+   * Called only by `<AuthSessionSync>`, which mirrors TanStack Query's
+   * `/auth/me` cache here. Don't call it elsewhere: sign in and out with the
+   * mutations in `api/auth.ts`, and the store follows the cache.
+   */
+  syncFromQuery: (user: User | null | undefined) => void
+  /**
+   * True after a deliberate logout, until someone signs in again. Route guards
+   * then send to /login without remembering the page, so the next person who
+   * logs in on this device doesn't land on the previous user's page.
+   */
+  loggedOut: boolean
+  /** Called by the logout mutation just before it clears the session. */
+  markLoggedOut: () => void
 }
 
-let sessionRequest: Promise<void> | null = null
-
+/**
+ * Read-only mirror of the signed-in user for components
+ * (`useAuthStore((s) => s.user)`). The source of truth is the TanStack Query
+ * cache (`meQueryOptions`); data flows one way, cache → store.
+ */
 export const useAuthStore = create<AuthState>()((set) => ({
   user: null,
   status: 'unknown',
-
-  loadSession: () => {
-    // Collapse concurrent calls (StrictMode runs effects twice in development).
-    sessionRequest ??= api<User>('/auth/me')
-      .then((user) => set({ user, status: 'authenticated' }))
-      .catch((error: unknown) => {
-        // 401 is the normal "not signed in" answer; anything else also leaves
-        // the user signed out rather than stuck on a loading screen.
-        if (!(error instanceof ApiError) || error.status !== 401) console.error(error)
-        set({ user: null, status: 'anonymous' })
-      })
-      .finally(() => {
-        sessionRequest = null
-      })
-    return sessionRequest
-  },
-
-  login: async (input) => {
-    const user = await api<User>('/auth/login', { method: 'POST', body: input })
-    set({ user, status: 'authenticated' })
-    return user
-  },
-
-  signUp: async (input) => {
-    const user = await api<User>('/auth/sign-up', { method: 'POST', body: input })
-    set({ user, status: 'authenticated' })
-    return user
-  },
-
-  logout: async () => {
-    try {
-      await api<void>('/auth/logout', { method: 'POST' })
-    } finally {
-      // Sign out locally even if the request failed; the cookie expires anyway.
-      set({ user: null, status: 'anonymous' })
-    }
-  },
+  loggedOut: false,
+  syncFromQuery: (user) =>
+    set(
+      user === undefined
+        ? { user: null, status: 'unknown' }
+        : user
+          ? { user, status: 'authenticated', loggedOut: false }
+          : { user: null, status: 'anonymous' },
+    ),
+  markLoggedOut: () => set({ loggedOut: true }),
 }))

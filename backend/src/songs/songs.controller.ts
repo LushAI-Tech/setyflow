@@ -1,0 +1,84 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { CurrentUser } from '@nestjs/authentication';
+import { uuid } from '../common/validation.js';
+import '../auth/auth.types.js';
+import {
+  type CopySongDto,
+  copySongSchema,
+  type CreateSongDto,
+  createSongSchema,
+  type ListSongsQuery,
+  listSongsQuerySchema,
+  type UpdateSongDto,
+  updateSongSchema,
+} from './songs.schemas.js';
+import { SongsService } from './songs.service.js';
+
+@Controller('songs')
+export class SongsController {
+  constructor(private readonly songs: SongsService) {}
+
+  /** `?bandId=` for a band's library, none for your personal one. */
+  @Get()
+  list(
+    @CurrentUser('id') userId: string,
+    @Query({ schema: listSongsQuerySchema }) query: ListSongsQuery,
+  ) {
+    return this.songs.list(userId, query);
+  }
+
+  @Post()
+  create(
+    @CurrentUser('id') userId: string,
+    @Body({ schema: createSongSchema }) body: CreateSongDto,
+  ) {
+    return this.songs.create(userId, body);
+  }
+
+  @Get(':songId')
+  get(
+    @CurrentUser('id') userId: string,
+    @Param('songId', { schema: uuid }) songId: string,
+  ) {
+    return this.songs.get(songId, userId);
+  }
+
+  @Patch(':songId')
+  update(
+    @CurrentUser('id') userId: string,
+    @Param('songId', { schema: uuid }) songId: string,
+    @Body({ schema: updateSongSchema }) body: UpdateSongDto,
+  ) {
+    return this.songs.update(songId, userId, body);
+  }
+
+  /** Copies the song into another of your libraries. 201 with the new song. */
+  @Post(':songId/copy')
+  copy(
+    @CurrentUser('id') userId: string,
+    @Param('songId', { schema: uuid }) songId: string,
+    @Body({ schema: copySongSchema }) body: CopySongDto,
+  ) {
+    return this.songs.copy(songId, userId, body);
+  }
+
+  @Delete(':songId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @CurrentUser('id') userId: string,
+    @Param('songId', { schema: uuid }) songId: string,
+  ) {
+    await this.songs.remove(songId, userId);
+  }
+}

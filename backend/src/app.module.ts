@@ -9,7 +9,12 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BandsModule } from './bands/bands.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { relations } from './db/schema.js';
+import { SetlistsModule } from './setlists/setlists.module.js';
+import { SongsModule } from './songs/songs.module.js';
+import { WritersModule } from './writers/writers.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -60,6 +65,11 @@ function trustedOrigins(config: ConfigService): string[] {
     // Default: 100 requests/minute per IP. Auth routes set stricter limits.
     ThrottlerModule.forRoot([{ name: 'default', ttl: minutes(1), limit: 100 }]),
     AuthModule,
+    BandsModule,
+    SongsModule,
+    SetlistsModule,
+    WritersModule,
+    CatalogModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

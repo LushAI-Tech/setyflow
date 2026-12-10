@@ -51,7 +51,10 @@ async function toApiError(res: Response): Promise<ApiError> {
     return new ApiError(res.status, 'Please fix the highlighted fields.', parseFieldErrors(body.message))
   }
   if (typeof body.message === 'string') {
-    return new ApiError(res.status, body.message)
+    // The API names the field it rejects (`title: Already in the catalog`): show it there.
+    const fieldErrors = /^[a-zA-Z]+: /.test(body.message) ? parseFieldErrors([body.message]) : {}
+    const text = Object.values(fieldErrors)[0] ?? body.message
+    return new ApiError(res.status, text, fieldErrors)
   }
   if (res.status >= 500 || res.status === 0) {
     return new ApiError(res.status, 'The server is unavailable. Please try again.')

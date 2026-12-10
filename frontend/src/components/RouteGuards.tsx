@@ -18,11 +18,13 @@ function SplashScreen() {
 /** Only for signed-in users; others go to /login and come back afterwards. */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const status = useAuthStore((s) => s.status)
+  const loggedOut = useAuthStore((s) => s.loggedOut)
   const location = useLocation()
 
   if (status === 'unknown') return <SplashScreen />
   if (status === 'anonymous') {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    // After a deliberate logout, don't carry the page over to the next login.
+    return <Navigate to="/login" replace state={loggedOut ? undefined : { from: location.pathname }} />
   }
   return children
 }
@@ -39,5 +41,12 @@ export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
 
   if (status === 'unknown') return <SplashScreen />
   if (status === 'authenticated') return <Navigate to={from ?? '/'} replace />
+  return children
+}
+
+/** Only for catalog admins (inside RequireAuth); others go home. The API checks too. */
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const isAdmin = useAuthStore((s) => s.user?.isAdmin)
+  if (!isAdmin) return <Navigate to="/" replace />
   return children
 }

@@ -16,14 +16,24 @@ export class CredentialsService {
   ) {}
 
   /** Creates a password account. 409 when the email is already registered. */
-  async register({ email, password, displayName }: SignUpDto): Promise<PublicUser> {
+  async register({
+    email,
+    password,
+    displayName,
+  }: SignUpDto): Promise<PublicUser> {
     const passwordHash = await this.passwordHasher.hash(password);
     try {
-      const user = await this.users.create({ email, displayName, passwordHash });
+      const user = await this.users.create({
+        email,
+        displayName,
+        passwordHash,
+      });
       return toPublicUser(user);
     } catch (error) {
       if (error instanceof EmailTakenError) {
-        throw new ConflictException('An account with this email already exists');
+        throw new ConflictException(
+          'An account with this email already exists',
+        );
       }
       throw error;
     }
@@ -36,7 +46,10 @@ export class CredentialsService {
    */
   async verify({ email, password }: LoginDto): Promise<PublicUser | null> {
     const user = await this.users.findByEmail(email);
-    const valid = await this.passwordHasher.verify(password, user?.passwordHash);
+    const valid = await this.passwordHasher.verify(
+      password,
+      user?.passwordHash,
+    );
     if (!valid || !user) return null;
 
     const rehash =

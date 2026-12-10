@@ -41,12 +41,17 @@ export class DrizzleSessionStore implements SessionStore {
       .innerJoin(users, eq(users.id, sessions.userId))
       .where(eq(sessions.id, id));
     if (!row) return undefined;
-    return { ...toRecord(row.session), extra: { user: toPublicUser(row.user as User) } };
+    return {
+      ...toRecord(row.session),
+      extra: { user: toPublicUser(row.user as User) },
+    };
   }
 
   async createSession(record: SessionRecord): Promise<void> {
     // Prune expired sessions as we go so the table stays bounded.
-    await this.db.delete(sessions).where(lt(sessions.expiresAt, record.createdAt));
+    await this.db
+      .delete(sessions)
+      .where(lt(sessions.expiresAt, record.createdAt));
     await this.db.insert(sessions).values({
       id: record.id,
       userId: record.userId,
@@ -75,7 +80,10 @@ export class DrizzleSessionStore implements SessionStore {
   }
 
   async listUserSessions(userId: string): Promise<SessionRecord[]> {
-    const rows = await this.db.select().from(sessions).where(eq(sessions.userId, userId));
+    const rows = await this.db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.userId, userId));
     return rows.map(toRecord);
   }
 

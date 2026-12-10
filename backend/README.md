@@ -48,6 +48,17 @@ Tables:
 - `users`: one row per person. Email is unique case-insensitively. `password_hash` (argon2id) is null for users who only sign in with Google.
 - `oauth_accounts`: links a user to an external identity (`provider` = `google`, `provider_account_id` = Google's `sub`). Unique per provider identity; deleted with its user.
 - `sessions`: browser sign-in sessions for `@nestjs/authentication` (only the SHA-256 of the cookie token is stored). Deleted with their user.
+- `bands`, `band_members`: bands and their members (`owner` / `admin` / `member`).
+- `songs`: a song library owned by **a band or one person** (exactly one; enforced by `songs_one_owner`). Defaults for key, BPM, time signature, duration, capo, tuning, ChordPro `chart`, tags. Songs used in a setlist can't be deleted, only archived (`archived_at`).
+- `setlists`: one show, owned by **a band or one person** (`setlists_one_owner`), with date, venue, target length and `draft` / `ready` / `performed` status.
+- `setlist_shares`: shares a setlist with **a person or a whole band** as `editor` or `viewer`, once per grantee. Band shares follow the band's current members.
+- `setlist_items`: ordered rows (`position`) of type `song` (library song or one-off title), `break`, `set_divider`, `encore` or `note`, with per-show overrides (key, BPM, duration, capo, tuning), lead vocal, notes, `transition` (stop/segue/pause) and live-mode `live_status`.
+- `writers`: **one shared directory of authors / composers for all users**, so a name is entered once and reused. Unique ignoring case (`writers_name_unique`); the API trims and collapses spaces. Only names are shared: which songs credit a writer stays private to each library. No rename or delete through the API yet.
+- `song_writers`: a song's credits, in order, each with a role: `words_and_music`, `words` or `music`. Deleted with the song.
+- `catalog_songs`: **the global song catalog**: shared facts about well-known songs (title, original artist, year, key, BPM, time signature, length, link). A chart only for songs marked `public_domain` (`catalog_songs_chart_public_domain`). `status` is `draft` (imported, waiting for review), `published` (visible to everyone) or `rejected`. `musicbrainz_id` dedupes imports.
+- `catalog_song_writers`: a catalog song's credits, like `song_writers`.
+- `catalog_imports`: one run of the importer, with progress counts; at most one `running` at a time.
+- `songs.catalog_song_id`: the catalog entry a library song was added from (cleared if the entry is deleted). `users.is_admin`: may curate the catalog; set with `yarn admin:grant <email>` (`--revoke` to remove).
 
 ## Auth
 
@@ -159,3 +170,53 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Setlists API
+
+Every route needs a signed-in session. "No access" is always a **404** (ids don't leak); access that is too weak is a **403**.
+
+**Setlist roles** (`SetlistAccess`, `src/setlists/setlist-access.service.ts`): the strongest of
+- personal setlist owner, or owner/admin of the setlist's band → `owner`
+- any other member of the setlist's band → `editor`
+- a share with you, or with a band you're currently in → that share's role
+
+`viewer` reads the setlist, items and their songs (charts included). `editor` also edits the setlist details and items, reorders, and runs live mode. `owner` also deletes, duplicates and manages shares.
+
+| Route | Who |
+|---|---|
+| `GET/POST /bands`, `GET/PATCH/DELETE /bands/:id` | members read; owner/admin rename; owner deletes |
+| `POST /bands/:id/members` `{email, role}`, `PATCH/DELETE /bands/:id/members/:userId` | owner/admin (only the owner manages admins); anyone may remove themselves (leave), except the owner |
+| `GET /songs?bandId=&q=&archived=active\|archived\|all&writerId=`, `POST /songs` | your personal library, or a band's (members) |
+| `GET/PATCH/DELETE /songs/:id` | `PATCH {archived: true}` archives; `DELETE` is 409 when a setlist uses the song |
+| `POST /songs/:id/copy` `{bandId?}` | copies the song (fields and writers) into another library you use: a band, or your personal one when `bandId` is omitted or null; 400 for its own library |
+| `GET /writers?q=` | any signed-in user; names only, exact and prefix matches first (max 20) |
+| `POST /writers` `{name}` | any signed-in user; 201 new, 200 when that name (any casing) exists |
+| `GET /catalog?q=` | any signed-in user; published catalog songs matching title, artist or writer (max 25) |
+| `POST /catalog/:id/add` `{bandId?}` | copies a published catalog song into your personal library or a band's; 201 with the new song |
+| `GET/POST /admin/catalog`, `PATCH/DELETE /admin/catalog/:id` | admins: list by `?status=draft\|published\|rejected&q=`, create (published at once), edit, publish or reject (`{status}`), delete; 409 on a duplicate title + artist unless `allowDuplicate` |
+| `GET /admin/catalog/summary` | admins: counts per status and whether the importer is configured |
+| `POST /admin/catalog/imports` `{query, limit?}`, `GET /admin/catalog/imports[/:id]` | admins: start an import (202; 409 if one is running, 503 if not configured) and follow its progress |
+| `GET /setlists` | yours, your bands', and shared with you, each with `myRole` and `source` |
+| `POST /setlists`, `GET /setlists/:id` | `GET` returns items with `song`, `effective` values and a `summary` of set lengths |
+| `PATCH /setlists/:id` | editor |
+| `DELETE /setlists/:id`, `POST /setlists/:id/duplicate` | owner |
+| `POST /setlists/:id/items`, `PATCH/DELETE /setlists/:id/items/:itemId` | editor |
+| `GET /setlists/:id/library?q=` | editor; up to 25 active songs of the setlist's library (the song picker, guests included) |
+| `PUT /setlists/:id/items/order` `{itemIds}` | editor; every item id exactly once |
+| `POST /setlists/:id/live/reset` | editor; all items back to `planned` |
+| `GET /setlists/:id/shares` | anyone with access |
+| `POST /setlists/:id/shares` `{email \| bandId, role}`, `PATCH /setlists/:id/shares/:shareId` | owner; a band share needs you to be in that band |
+| `DELETE /setlists/:id/shares/:shareId` | owner, or the guest removing their own share |
+
+Item writes return the whole setlist, so the client can replace its copy in one go.
+
+### Catalog importer
+
+An admin starts an import with a search (plain words, or MusicBrainz syntax such as `artist:"Hillsong Worship"`). In the background the app:
+
+1. Searches [MusicBrainz](https://musicbrainz.org) (open data, CC0), keeps one recording per song (the earliest release), and looks up its writers (composer → music, lyricist → words, writer → both). At most one request per second, as MusicBrainz asks.
+2. Sends those candidates to Claude (`claude-opus-5-5`, structured output) to drop live/remix/duplicate versions, clean titles and leave a note for the reviewer. It is told to use only facts in the input; key and BPM are left for the admin.
+3. Saves new songs as **drafts**. Nothing is visible to users until an admin publishes it. Lyrics and chord sites are never crawled.
+
+Settings in `.env`: `MUSICBRAINZ_USER_AGENT` (e.g. `Setlist/0.1 (you@example.com)`) and `ANTHROPIC_API_KEY` (or an `ant auth login` profile with `ANTHROPIC_PROFILE`). Without them, imports answer 503; the rest of the catalog works.
+

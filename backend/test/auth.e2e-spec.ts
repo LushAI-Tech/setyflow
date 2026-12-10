@@ -15,7 +15,8 @@ import { createTestDb } from './support/test-db.js';
 function sessionCookie(res: request.Response): string {
   const setCookie = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
   const cookie = setCookie.find((c) => c.includes('sid='));
-  if (!cookie) throw new Error(`no session cookie in ${JSON.stringify(setCookie)}`);
+  if (!cookie)
+    throw new Error(`no session cookie in ${JSON.stringify(setCookie)}`);
   return cookie.split(';')[0];
 }
 
@@ -63,7 +64,10 @@ describe('Auth (e2e)', () => {
     expect(res.body).not.toHaveProperty('passwordHash');
     expect(res.headers['set-cookie']?.[0]).toMatch(/HttpOnly/i);
 
-    const me = await api().get('/auth/me').set('Cookie', sessionCookie(res)).expect(200);
+    const me = await api()
+      .get('/auth/me')
+      .set('Cookie', sessionCookie(res))
+      .expect(200);
     expect(me.body.email).toBe('ada@example.com');
   });
 
@@ -77,7 +81,11 @@ describe('Auth (e2e)', () => {
   });
 
   it('validates the sign-up body (400 with field messages)', async () => {
-    const res = await signUp({ email: 'not-an-email', password: 'short', displayName: '' }).expect(400);
+    const res = await signUp({
+      email: 'not-an-email',
+      password: 'short',
+      displayName: '',
+    }).expect(400);
     expect(res.body.message).toEqual(
       expect.arrayContaining([
         expect.stringContaining('Enter a valid email address'),
@@ -88,23 +96,40 @@ describe('Auth (e2e)', () => {
   });
 
   it('gives the same 401 for a wrong password and an unknown email', async () => {
-    const wrong = await login({ email: 'ada@example.com', password: 'nope nope' }).expect(401);
-    const unknown = await login({ email: 'nobody@example.com', password: 'nope nope' }).expect(401);
+    const wrong = await login({
+      email: 'ada@example.com',
+      password: 'nope nope',
+    }).expect(401);
+    const unknown = await login({
+      email: 'nobody@example.com',
+      password: 'nope nope',
+    }).expect(401);
     expect(wrong.body.message).toBe('Invalid email or password');
     expect(unknown.body.message).toBe(wrong.body.message);
   });
 
   it('refuses password login for a Google-only account (no password set)', async () => {
-    await db.insert(users).values({ email: 'gina@example.com', displayName: 'Gina' });
-    await login({ email: 'gina@example.com', password: 'anything at all' }).expect(401);
+    await db
+      .insert(users)
+      .values({ email: 'gina@example.com', displayName: 'Gina' });
+    await login({
+      email: 'gina@example.com',
+      password: 'anything at all',
+    }).expect(401);
   });
 
   it('logs in (any email casing), records the login, and logs out', async () => {
-    const res = await login({ email: 'ADA@EXAMPLE.COM', password: 'correct horse battery' }).expect(200);
+    const res = await login({
+      email: 'ADA@EXAMPLE.COM',
+      password: 'correct horse battery',
+    }).expect(200);
     expect(res.body.email).toBe('ada@example.com');
     const cookie = sessionCookie(res);
 
-    const [row] = await db.select().from(users).where(eq(users.email, 'ada@example.com'));
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, 'ada@example.com'));
     expect(row.lastLoginAt).toBeInstanceOf(Date);
 
     await api().get('/auth/me').set('Cookie', cookie).expect(200);
@@ -119,7 +144,8 @@ describe('Auth (e2e)', () => {
   it('rate-limits login attempts (429)', async () => {
     let last = 0;
     for (let i = 0; i < 12; i++) {
-      last = (await login({ email: 'ada@example.com', password: 'guessing' })).status;
+      last = (await login({ email: 'ada@example.com', password: 'guessing' }))
+        .status;
     }
     expect(last).toBe(429);
   });

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, sql } from 'drizzle-orm';
+import { isUniqueViolation } from '../db/errors.js';
 import { users } from '../db/schema.js';
 import type { Database, User } from '../db/types.js';
 
@@ -11,6 +12,8 @@ export interface PublicUser {
   displayName: string;
   avatarUrl: string | null;
   emailVerified: boolean;
+  /** Can curate the global song catalog. */
+  isAdmin: boolean;
   createdAt: Date;
 }
 
@@ -21,6 +24,7 @@ export function toPublicUser(user: User): PublicUser {
     displayName: user.displayName,
     avatarUrl: user.avatarUrl,
     emailVerified: user.emailVerifiedAt !== null,
+    isAdmin: user.isAdmin,
     createdAt: user.createdAt,
   };
 }
@@ -34,16 +38,6 @@ export class EmailTakenError extends Error {
   constructor() {
     super('Email is already registered');
   }
-}
-
-const UNIQUE_VIOLATION = '23505';
-
-function isUniqueViolation(error: unknown): boolean {
-  // Drizzle wraps driver errors; the pg error (with `code`) is the cause.
-  for (let e = error; e && typeof e === 'object'; e = (e as { cause?: unknown }).cause) {
-    if ((e as { code?: unknown }).code === UNIQUE_VIOLATION) return true;
-  }
-  return false;
 }
 
 @Injectable()

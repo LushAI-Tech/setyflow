@@ -1,0 +1,1414 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1388d168-4b64-47e2-8a0d-1e3f5d01afe3",
+  "prevIds": [
+    "c85c0ad9-665e-4c41-83ba-7d7cee26beb5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "catalog_import_status"
+      ],
+      "writes": [
+        "s|enum|public.catalog_import_status",
+        "n|enum|public.catalog_import_status",
+        "e|enum|public.catalog_import_status",
+        "n|type|public.catalog_import_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "catalog_source"
+      ],
+      "writes": [
+        "s|enum|public.catalog_source",
+        "n|enum|public.catalog_source",
+        "e|enum|public.catalog_source",
+        "n|type|public.catalog_source"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "catalog_status"
+      ],
+      "writes": [
+        "s|enum|public.catalog_status",
+        "n|enum|public.catalog_status",
+        "e|enum|public.catalog_status",
+        "n|type|public.catalog_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_imports"
+      ],
+      "writes": [
+        "s|tbl|public.catalog_imports",
+        "n|tbl|public.catalog_imports",
+        "e|tbl|public.catalog_imports",
+        "n|rel|public.catalog_imports",
+        "n|type|public.catalog_imports",
+        "n|rel|public.catalog_imports_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.catalog_import_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_song_writers"
+      ],
+      "writes": [
+        "s|tbl|public.catalog_song_writers",
+        "n|tbl|public.catalog_song_writers",
+        "e|tbl|public.catalog_song_writers",
+        "n|rel|public.catalog_song_writers",
+        "n|type|public.catalog_song_writers",
+        "n|rel|public.catalog_song_writers_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.writer_role"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_songs"
+      ],
+      "writes": [
+        "s|tbl|public.catalog_songs",
+        "n|tbl|public.catalog_songs",
+        "e|tbl|public.catalog_songs",
+        "n|rel|public.catalog_songs",
+        "n|type|public.catalog_songs",
+        "n|rel|public.catalog_songs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.catalog_status",
+        "n|enum|public.catalog_source"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "songs",
+        "catalog_song_id"
+      ],
+      "writes": [
+        "s|col|public.songs.catalog_song_id",
+        "n|col|public.songs.catalog_song_id",
+        "e|col|public.songs.catalog_song_id"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "is_admin"
+      ],
+      "writes": [
+        "s|col|public.users.is_admin",
+        "n|col|public.users.is_admin",
+        "e|col|public.users.is_admin"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "catalog_imports",
+        "catalog_imports_one_running"
+      ],
+      "writes": [
+        "s|idx|public.catalog_imports_one_running",
+        "n|idx|public.catalog_imports_one_running",
+        "e|idx|public.catalog_imports_one_running",
+        "n|rel|public.catalog_imports_one_running"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_imports",
+        "n|sch|public",
+        "n|col|public.catalog_imports.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "catalog_song_writers",
+        "catalog_song_writers_writer_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.catalog_song_writers_writer_id_idx",
+        "n|idx|public.catalog_song_writers_writer_id_idx",
+        "e|idx|public.catalog_song_writers_writer_id_idx",
+        "n|rel|public.catalog_song_writers_writer_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_song_writers",
+        "n|sch|public",
+        "n|col|public.catalog_song_writers.writer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "catalog_songs",
+        "catalog_songs_musicbrainz_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.catalog_songs_musicbrainz_id_unique",
+        "n|idx|public.catalog_songs_musicbrainz_id_unique",
+        "e|idx|public.catalog_songs_musicbrainz_id_unique",
+        "n|rel|public.catalog_songs_musicbrainz_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|col|public.catalog_songs.musicbrainz_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "catalog_songs",
+        "catalog_songs_status_title_idx"
+      ],
+      "writes": [
+        "s|idx|public.catalog_songs_status_title_idx",
+        "n|idx|public.catalog_songs_status_title_idx",
+        "e|idx|public.catalog_songs_status_title_idx",
+        "n|rel|public.catalog_songs_status_title_idx"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|col|public.catalog_songs.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_imports"
+      ],
+      "writes": [
+        "s|fk|public.catalog_imports.catalog_imports_started_by_users_id_fkey",
+        "n|fk|public.catalog_imports.catalog_imports_started_by_users_id_fkey",
+        "e|fk|public.catalog_imports.catalog_imports_started_by_users_id_fkey",
+        "n|con|public.catalog_imports.catalog_imports_started_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_imports",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.catalog_imports.started_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_song_writers"
+      ],
+      "writes": [
+        "s|fk|public.catalog_song_writers.catalog_song_writers_catalog_song_id_catalog_songs_id_fkey",
+        "n|fk|public.catalog_song_writers.catalog_song_writers_catalog_song_id_catalog_songs_id_fkey",
+        "e|fk|public.catalog_song_writers.catalog_song_writers_catalog_song_id_catalog_songs_id_fkey",
+        "n|con|public.catalog_song_writers.catalog_song_writers_catalog_song_id_catalog_songs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_song_writers",
+        "n|sch|public",
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|col|public.catalog_song_writers.catalog_song_id",
+        "n|col|public.catalog_songs.id",
+        "e|uniqueness|public.catalog_songs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_song_writers"
+      ],
+      "writes": [
+        "s|fk|public.catalog_song_writers.catalog_song_writers_writer_id_writers_id_fkey",
+        "n|fk|public.catalog_song_writers.catalog_song_writers_writer_id_writers_id_fkey",
+        "e|fk|public.catalog_song_writers.catalog_song_writers_writer_id_writers_id_fkey",
+        "n|con|public.catalog_song_writers.catalog_song_writers_writer_id_writers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_song_writers",
+        "n|sch|public",
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|col|public.catalog_song_writers.writer_id",
+        "n|col|public.writers.id",
+        "e|uniqueness|public.writers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_songs"
+      ],
+      "writes": [
+        "s|fk|public.catalog_songs.catalog_songs_import_id_catalog_imports_id_fkey",
+        "n|fk|public.catalog_songs.catalog_songs_import_id_catalog_imports_id_fkey",
+        "e|fk|public.catalog_songs.catalog_songs_import_id_catalog_imports_id_fkey",
+        "n|con|public.catalog_songs.catalog_songs_import_id_catalog_imports_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|tbl|public.catalog_imports",
+        "n|sch|public",
+        "n|col|public.catalog_songs.import_id",
+        "n|col|public.catalog_imports.id",
+        "e|uniqueness|public.catalog_imports.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_songs"
+      ],
+      "writes": [
+        "s|fk|public.catalog_songs.catalog_songs_created_by_users_id_fkey",
+        "n|fk|public.catalog_songs.catalog_songs_created_by_users_id_fkey",
+        "e|fk|public.catalog_songs.catalog_songs_created_by_users_id_fkey",
+        "n|con|public.catalog_songs.catalog_songs_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.catalog_songs.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "catalog_songs"
+      ],
+      "writes": [
+        "s|fk|public.catalog_songs.catalog_songs_reviewed_by_users_id_fkey",
+        "n|fk|public.catalog_songs.catalog_songs_reviewed_by_users_id_fkey",
+        "e|fk|public.catalog_songs.catalog_songs_reviewed_by_users_id_fkey",
+        "n|con|public.catalog_songs.catalog_songs_reviewed_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.catalog_songs.reviewed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "songs"
+      ],
+      "writes": [
+        "s|fk|public.songs.songs_catalog_song_id_catalog_songs_id_fkey",
+        "n|fk|public.songs.songs_catalog_song_id_catalog_songs_id_fkey",
+        "e|fk|public.songs.songs_catalog_song_id_catalog_songs_id_fkey",
+        "n|con|public.songs.songs_catalog_song_id_catalog_songs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|col|public.songs.catalog_song_id",
+        "n|col|public.catalog_songs.id",
+        "e|uniqueness|public.catalog_songs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "catalog_imports",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "catalog_song_writers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "catalog_songs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "catalog_import_status",
+        "values": [
+          "running",
+          "done",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "catalog_source",
+        "values": [
+          "admin",
+          "import"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "catalog_status",
+        "values": [
+          "draft",
+          "published",
+          "rejected"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "query",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "limit",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "status",
+        "type": "catalog_import_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'running'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "found",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "created",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "skipped",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "started_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "finished_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "catalog_song_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "writer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "role",
+        "type": "writer_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'words_and_music'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "title",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "original_artist",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "year",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "key",
+        "type": "varchar(4)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "bpm",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "time_signature",
+        "type": "varchar(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "duration_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "reference_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "public_domain",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "chart",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "status",
+        "type": "catalog_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "source",
+        "type": "catalog_source",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "musicbrainz_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "import_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "review_note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "reviewed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "catalog_song_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "is_admin",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "catalog_imports_one_running",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" = 'running'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "catalog_song_writers_writer_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "writer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_musicbrainz_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "musicbrainz_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_status_title_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"title\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "catalog_imports_started_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "started_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "catalog_song_writers_catalog_song_id_catalog_songs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "catalog_song_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "catalog_songs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "catalog_song_writers_writer_id_writers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "writer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "writers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_import_id_catalog_imports_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "catalog_imports",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_reviewed_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reviewed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "songs_catalog_song_id_catalog_songs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "catalog_song_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "catalog_songs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_song_writers",
+        "name": "catalog_song_writers_pkey",
+        "columns": [
+          "catalog_song_id",
+          "writer_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_imports",
+        "name": "catalog_imports_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_key_format",
+        "value": "\"key\" ~ '^[A-G](#|b)?m?$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_time_signature_format",
+        "value": "\"time_signature\" ~ '^[0-9]{1,2}/[0-9]{1,2}$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_bpm_range",
+        "value": "\"bpm\" BETWEEN 20 AND 400",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_duration_nonnegative",
+        "value": "\"duration_sec\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_year_range",
+        "value": "\"year\" BETWEEN 1000 AND 2100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_chart_public_domain",
+        "value": "\"chart\" IS NULL OR \"public_domain\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

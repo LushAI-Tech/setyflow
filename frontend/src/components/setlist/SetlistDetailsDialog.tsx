@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Alert, Button, Dialog, Select, TextArea, TextField } from '@setlist/design-system'
+import { type Setlist, type SetlistStatus, useUpdateSetlist } from '../../api/setlists'
+import { fieldError, formError } from '../../lib/errors'
+
+export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; onClose: () => void }) {
+  const [name, setName] = useState(setlist.name)
+  const [eventDate, setEventDate] = useState(setlist.eventDate ?? '')
+  const [venue, setVenue] = useState(setlist.venue ?? '')
+  const [target, setTarget] = useState(setlist.targetDurationSec != null ? String(Math.round(setlist.targetDurationSec / 60)) : '')
+  const [status, setStatus] = useState<SetlistStatus>(setlist.status)
+  const [notes, setNotes] = useState(setlist.notes ?? '')
+  const [targetError, setTargetError] = useState<string>()
+  const update = useUpdateSetlist(setlist.id)
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const minutes = target.trim() ? Number(target) : null
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 0)) {
+      return setTargetError('Whole minutes, e.g. 90')
+    }
+    setTargetError(undefined)
+    update.mutate(
+      {
+        name: name.trim(),
+        eventDate: eventDate || null,
+        venue: venue.trim() || null,
+        targetDurationSec: minutes === null ? null : minutes * 60,
+        status,
+        notes: notes.trim() || null,
+      },
+      { onSuccess: onClose },
+    )
+  }
+
+  const top = formError(update.error, ['name', 'eventDate', 'venue', 'targetDurationSec', 'notes'])
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Setlist details"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="details-form" disabled={!name.trim() || update.isPending}>
+            {update.isPending ? 'Saving…' : 'Save'}
+          </Button>
+        </>
+      }
+    >
+      <form id="details-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {top && <Alert className="sm:col-span-2">{top}</Alert>}
+        <TextField className="sm:col-span-2" label="Name" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(update.error, 'name')} maxLength={200} autoFocus />
+        <TextField label="Date" type="date" className="[color-scheme:dark]" value={eventDate} onChange={(e) => setEventDate(e.target.value)} error={fieldError(update.error, 'eventDate')} />
+        <TextField label="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} error={fieldError(update.error, 'venue')} maxLength={200} />
+        <TextField label="Target length (minutes)" inputMode="numeric" placeholder="90" value={target} onChange={(e) => setTarget(e.target.value)} error={targetError ?? fieldError(update.error, 'targetDurationSec')} />
+        <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value as SetlistStatus)}>
+          <option value="draft">Draft</option>
+          <option value="ready">Ready</option>
+          <option value="performed">Performed</option>
+        </Select>
+        <TextArea className="sm:col-span-2" label="Notes" rows={3} placeholder="Load-in 6pm, soundcheck 7pm…" value={notes} onChange={(e) => setNotes(e.target.value)} error={fieldError(update.error, 'notes')} />
+      </form>
+    </Dialog>
+  )
+}

@@ -15,7 +15,10 @@ import { DrizzleSessionStore } from './drizzle-session.store.js';
  */
 function withContractUsers(store: SessionStore, db: Database): SessionStore {
   const toDb = (userId: string) => userId.replace(/^user-/, '');
-  const fromDb = (r: SessionRecord): SessionRecord => ({ ...r, userId: `user-${r.userId}` });
+  const fromDb = (r: SessionRecord): SessionRecord => ({
+    ...r,
+    userId: `user-${r.userId}`,
+  });
   const ensureUser = (id: string) =>
     db
       .insert(users)
@@ -64,7 +67,11 @@ describe('DrizzleSessionStore', () => {
     const store = new DrizzleSessionStore(db, new AuthenticationStorage());
     const [user] = await db
       .insert(users)
-      .values({ email: 'join@test.local', displayName: 'Join', passwordHash: 'secret-hash' })
+      .values({
+        email: 'join@test.local',
+        displayName: 'Join',
+        passwordHash: 'secret-hash',
+      })
       .returning();
     const now = new Date();
     await store.createSession({
@@ -76,7 +83,10 @@ describe('DrizzleSessionStore', () => {
     });
 
     const session = await store.getSession('join-session');
-    expect(session?.extra?.user).toMatchObject({ id: user.id, email: 'join@test.local' });
+    expect(session?.extra?.user).toMatchObject({
+      id: user.id,
+      email: 'join@test.local',
+    });
     expect(session?.extra?.user).not.toHaveProperty('passwordHash');
   });
 

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
+import { fieldClasses, labelClasses, messageClasses } from "./fieldStyles";
 
 export type TextFieldProps = {
   label: string;
@@ -31,7 +32,7 @@ export function TextField({
   return (
     <div className={["flex flex-col gap-2", className].filter(Boolean).join(" ")}>
       <div className="flex items-center justify-between">
-        <label htmlFor={inputId} className="text-sm font-medium text-white/90">
+        <label htmlFor={inputId} className={labelClasses}>
           {label}
         </label>
         {labelAction}
@@ -41,12 +42,7 @@ export function TextField({
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={[
-            "h-12 w-full rounded-2xl border bg-white/10 px-4 text-base text-white placeholder:text-white/40 backdrop-blur-md transition outline-none",
-            "focus:border-white/70 focus:bg-white/15 focus:ring-4 focus:ring-white/10",
-            error ? "border-ember" : "border-white/20 hover:border-white/40",
-            trailing ? "pr-12" : "",
-          ].join(" ")}
+          className={fieldClasses({ invalid: Boolean(error), extra: ["h-12", trailing ? "pr-12" : ""].join(" ") })}
           {...inputProps}
         />
         {trailing && (
@@ -56,7 +52,7 @@ export function TextField({
       {(error || hint) && (
         <p
           id={describedBy}
-          className={["text-sm", error ? "text-[#ffb39a]" : "text-white/60"].join(" ")}
+          className={messageClasses(Boolean(error))}
         >
           {error ?? hint}
         </p>

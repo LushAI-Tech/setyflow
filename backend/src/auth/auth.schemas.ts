@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'));
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Enter a valid email address'));
 
 export const signUpSchema = z.object({
   email,

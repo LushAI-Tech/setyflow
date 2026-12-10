@@ -4,14 +4,14 @@ import { Link, useLocation } from 'react-router'
 import { Alert, Button, TextField } from '@setlist/design-system'
 import { AuthLayout } from '../components/AuthLayout'
 import { PasswordField } from '../components/PasswordField'
+import { useSignUpMutation } from '../api/auth'
 import { ApiError } from '../lib/api'
 import { type Errors, hasErrors, validateSignUp } from '../lib/validation'
-import { useAuthStore } from '../stores/auth-store'
 
 type Field = 'displayName' | 'email' | 'password'
 
 export function SignUpPage() {
-  const signUp = useAuthStore((s) => s.signUp)
+  const signUp = useSignUpMutation()
   const location = useLocation()
 
   const [displayName, setDisplayName] = useState('')
@@ -20,9 +20,10 @@ export function SignUpPage() {
   const [errors, setErrors] = useState<Errors<Field>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [emailTaken, setEmailTaken] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  // Stay disabled after success too, while the route guard redirects.
+  const submitting = signUp.isPending || signUp.isSuccess
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const input = { displayName: displayName.trim(), email: email.trim(), password }
     const nextErrors = validateSignUp(input)
@@ -31,21 +32,19 @@ export function SignUpPage() {
     setEmailTaken(false)
     if (hasErrors(nextErrors)) return
 
-    setSubmitting(true)
-    try {
-      // Signs the new account in; the route guard then redirects into the app.
-      await signUp(input)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setEmailTaken(true)
-      } else if (error instanceof ApiError) {
-        setErrors(error.fieldErrors)
-        setFormError(error.message)
-      } else {
-        setFormError('Something went wrong. Please try again.')
-      }
-      setSubmitting(false)
-    }
+    // Signs the new account in; the route guard then redirects into the app.
+    signUp.mutate(input, {
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          setEmailTaken(true)
+        } else if (error instanceof ApiError) {
+          setErrors(error.fieldErrors)
+          setFormError(error.message)
+        } else {
+          setFormError('Something went wrong. Please try again.')
+        }
+      },
+    })
   }
 
   return (

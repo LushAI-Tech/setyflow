@@ -1,0 +1,479 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c85c0ad9-665e-4c41-83ba-7d7cee26beb5",
+  "prevIds": [
+    "2e40cba3-af01-48b3-9b49-ea1b01c02da6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "writer_role"
+      ],
+      "writes": [
+        "s|enum|public.writer_role",
+        "n|enum|public.writer_role",
+        "e|enum|public.writer_role",
+        "n|type|public.writer_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "song_writers"
+      ],
+      "writes": [
+        "s|tbl|public.song_writers",
+        "n|tbl|public.song_writers",
+        "e|tbl|public.song_writers",
+        "n|rel|public.song_writers",
+        "n|type|public.song_writers",
+        "n|rel|public.song_writers_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.writer_role"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "writers"
+      ],
+      "writes": [
+        "s|tbl|public.writers",
+        "n|tbl|public.writers",
+        "e|tbl|public.writers",
+        "n|rel|public.writers",
+        "n|type|public.writers",
+        "n|rel|public.writers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "song_writers",
+        "song_writers_writer_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.song_writers_writer_id_idx",
+        "n|idx|public.song_writers_writer_id_idx",
+        "e|idx|public.song_writers_writer_id_idx",
+        "n|rel|public.song_writers_writer_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.song_writers",
+        "n|sch|public",
+        "n|col|public.song_writers.writer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "writers",
+        "writers_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.writers_name_unique",
+        "n|idx|public.writers_name_unique",
+        "e|idx|public.writers_name_unique",
+        "n|rel|public.writers_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "song_writers"
+      ],
+      "writes": [
+        "s|fk|public.song_writers.song_writers_song_id_songs_id_fkey",
+        "n|fk|public.song_writers.song_writers_song_id_songs_id_fkey",
+        "e|fk|public.song_writers.song_writers_song_id_songs_id_fkey",
+        "n|con|public.song_writers.song_writers_song_id_songs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.song_writers",
+        "n|sch|public",
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|col|public.song_writers.song_id",
+        "n|col|public.songs.id",
+        "e|uniqueness|public.songs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "song_writers"
+      ],
+      "writes": [
+        "s|fk|public.song_writers.song_writers_writer_id_writers_id_fkey",
+        "n|fk|public.song_writers.song_writers_writer_id_writers_id_fkey",
+        "e|fk|public.song_writers.song_writers_writer_id_writers_id_fkey",
+        "n|con|public.song_writers.song_writers_writer_id_writers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.song_writers",
+        "n|sch|public",
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|col|public.song_writers.writer_id",
+        "n|col|public.writers.id",
+        "e|uniqueness|public.writers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "writers"
+      ],
+      "writes": [
+        "s|fk|public.writers.writers_created_by_users_id_fkey",
+        "n|fk|public.writers.writers_created_by_users_id_fkey",
+        "e|fk|public.writers.writers_created_by_users_id_fkey",
+        "n|con|public.writers.writers_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.writers.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "song_writers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "writers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "writer_role",
+        "values": [
+          "words_and_music",
+          "words",
+          "music"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "song_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "writer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "role",
+        "type": "writer_role",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'words_and_music'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "position",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "name",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "song_writers_writer_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "writer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "song_writers_song_id_songs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "song_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "songs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "song_writers_writer_id_writers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "writer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "writers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "song_writers",
+        "name": "song_writers_pkey",
+        "columns": [
+          "song_id",
+          "writer_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_name_not_blank",
+        "value": "btrim(\"name\") <> ''",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
