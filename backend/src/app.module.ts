@@ -1,9 +1,25 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { DrizzleModule } from '@nestjs/drizzle';
 import { createObserveModule } from '@nestjs/observe';
+import { minutes, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
+import { relations } from './db/schema.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
+
+/** Comma-separated list in FRONTEND_ORIGINS, e.g. "http://localhost:5173". */
+function trustedOrigins(config: ConfigService): string[] {
+  return (config.get<string>('FRONTEND_ORIGINS') ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
 
 @Module({
   imports: [
@@ -15,8 +31,37 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'backend',
     }),
+    ConfigModule.forRoot({ isGlobal: true }),
+    DrizzleModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        drizzle,
+        connection: config.getOrThrow<string>('DATABASE_URL'),
+        relations,
+      }),
+    }),
+    // Every route requires a signed-in user unless marked @Public().
+    AuthenticationModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        session: {
+          absoluteTtl: '30d',
+          idleTtl: '7d',
+          trustedOrigins: trustedOrigins(config),
+          metadata: (request) => ({
+            userAgent: request.headers['user-agent'],
+            ip: request.ip,
+          }),
+        },
+      }),
+    }),
+    // Default: 100 requests/minute per IP. Auth routes set stricter limits.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: minutes(1), limit: 100 }]),
+    AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

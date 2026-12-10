@@ -1,0 +1,14 @@
+{
+  "name": "setlist-app",
+  "private": true,
+  "workspaces": [
+    "website",
+    "frontend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:website": "yarn workspace website dev",
+    "dev:frontend": "yarn workspace frontend dev",
+    "build": "yarn workspace website build && yarn workspace frontend build"
+  }
+}

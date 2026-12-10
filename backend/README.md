@@ -31,6 +31,41 @@
 $ yarn install
 ```
 
+## Database
+
+PostgreSQL via [`@nestjs/drizzle`](https://docs.nestjs.com/data/drizzle.md). The schema lives in `src/db/schema.ts`; generated SQL migrations live in `drizzle/` and are committed.
+
+```bash
+$ cp .env.example .env      # sets DATABASE_URL (the app refuses to start without it)
+$ yarn db:up                # local Postgres 17 in Docker (or point DATABASE_URL at your own)
+$ yarn db:migrate           # apply migrations
+```
+
+After changing `src/db/schema.ts`, run `yarn db:generate --name <change>` and commit the new folder in `drizzle/`. Migrations are applied as a separate step, not on app startup. `yarn db:studio` opens a browser UI for the data.
+
+Tables:
+
+- `users`: one row per person. Email is unique case-insensitively. `password_hash` (argon2id) is null for users who only sign in with Google.
+- `oauth_accounts`: links a user to an external identity (`provider` = `google`, `provider_account_id` = Google's `sub`). Unique per provider identity; deleted with its user.
+- `sessions`: browser sign-in sessions for `@nestjs/authentication` (only the SHA-256 of the cookie token is stored). Deleted with their user.
+
+## Auth
+
+[`@nestjs/authentication`](https://docs.nestjs.com/security/authentication.md) with cookie sessions. **Every route requires a signed-in user unless marked `@Public()`.**
+
+| Route | Body | Result |
+|---|---|---|
+| `POST /auth/sign-up` | `{ email, password, displayName }` | `201` user + session cookie; `409` email taken; `400` validation |
+| `POST /auth/login` | `{ email, password }` | `200` user + session cookie; `401` "Invalid email or password" |
+| `POST /auth/logout` | – | `204`, cookie cleared |
+| `GET /auth/me` | – | `200` signed-in user; `401` without a session |
+
+- Passwords: 8–256 characters, hashed with scrypt (`PasswordHasher`). Emails are stored lowercased; login is case-insensitive.
+- Sessions: `__Host-sid` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), 30 days max, 7 days idle.
+- Rate limits per IP: sign-up 5 / 15 min, login 10 / 15 min, everything else 100 / min (in-memory, single instance).
+- `FRONTEND_ORIGINS` (comma-separated) lists the web app origins allowed to sign in with the cookie.
+- Tests run against in-memory Postgres (PGlite) with the real migrations, never your `DATABASE_URL`.
+
 ## Compile and run the project
 
 ```bash
