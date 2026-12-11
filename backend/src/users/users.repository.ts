@@ -85,6 +85,19 @@ export class UsersRepository {
       .where(eq(users.id, id));
   }
 
+  /** Changes the user's name as others see it. */
+  async updateProfile(
+    id: string,
+    changes: { displayName: string },
+  ): Promise<User> {
+    const [user] = await this.db
+      .update(users)
+      .set(changes)
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
   /**
    * Sets (or with `null`, clears) the user's uploaded avatar. Returns the user
    * and the storage key of the avatar it replaced, for the caller to delete.

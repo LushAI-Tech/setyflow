@@ -106,6 +106,33 @@ export interface SetlistShare {
   band: { id: string; name: string } | null
 }
 
+/** What a band's plain members may do with one of its setlists; `none` hides it. */
+export type MemberAccess = 'editor' | 'viewer' | 'none'
+
+/** Someone in the access list. Emails only reach the setlist's owners. */
+export interface Person {
+  id: string
+  displayName: string
+  avatarUrl: string | null
+  email?: string
+}
+
+/** Who gets the setlist without a share: its owner, or its band's members. */
+export interface SetlistPeople {
+  owner: Person | null
+  band: { id: string; name: string } | null
+  /** The band's plain members' default (band setlists only). */
+  memberAccess: MemberAccess | null
+  members: {
+    user: Person
+    bandRole: 'owner' | 'admin' | 'member'
+    /** This member's own access, in place of `memberAccess`. */
+    override: MemberAccess | null
+    /** What that gives them, before any share. */
+    role: SetlistRole | null
+  }[]
+}
+
 export interface SetlistInput {
   name: string
   eventDate: string | null
@@ -154,6 +181,7 @@ export const setlistKeys = {
   list: () => [...setlistKeys.all, 'list'] as const,
   detail: (id: string) => [...setlistKeys.all, 'detail', id] as const,
   shares: (id: string) => [...setlistKeys.all, 'shares', id] as const,
+  members: (id: string) => [...setlistKeys.all, 'members', id] as const,
   library: (id: string) => [...setlistKeys.all, 'library', id] as const,
 }
 
@@ -164,6 +192,27 @@ export const setlistsQueryOptions = queryOptions({
 
 export const setlistQueryOptions = (id: string) =>
   queryOptions({ queryKey: setlistKeys.detail(id), queryFn: () => api<Setlist>(`/setlists/${id}`) })
+
+export const membersQueryOptions = (id: string) =>
+  queryOptions({ queryKey: setlistKeys.members(id), queryFn: () => api<SetlistPeople>(`/setlists/${id}/members`) })
+
+function useMembersWrite<TInput>(setlistId: string, fn: (input: TInput) => Promise<SetlistPeople>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (people) => queryClient.setQueryData(setlistKeys.members(setlistId), people),
+  })
+}
+
+/** Owner. What the band's plain members get by default. */
+export const useSetMemberDefault = (setlistId: string) =>
+  useMembersWrite(setlistId, (memberAccess: MemberAccess) => api<SetlistPeople>(`/setlists/${setlistId}/members`, { method: 'PATCH', body: { memberAccess } }))
+
+/** Owner. One plain member's access; `null` goes back to the default. */
+export const useSetMemberAccess = (setlistId: string) =>
+  useMembersWrite(setlistId, ({ userId, access }: { userId: string; access: MemberAccess | null }) =>
+    api<SetlistPeople>(`/setlists/${setlistId}/members/${userId}`, { method: 'PUT', body: { access } }),
+  )
 
 export const sharesQueryOptions = (id: string) =>
   queryOptions({ queryKey: setlistKeys.shares(id), queryFn: () => api<SetlistShare[]>(`/setlists/${id}/shares`) })

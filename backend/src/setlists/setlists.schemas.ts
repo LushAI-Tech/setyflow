@@ -205,6 +205,18 @@ export type CreateShareDto = z.infer<typeof createShareSchema>;
 export const updateShareSchema = z.object({ role: shareRole });
 export type UpdateShareDto = z.infer<typeof updateShareSchema>;
 
+/** What a band's plain members may do with one of its setlists; `none` hides it. */
+const memberAccess = z.enum(['editor', 'viewer', 'none']);
+
+export const updateMemberAccessSchema = z.object({ memberAccess });
+export type UpdateMemberAccessDto = z.infer<typeof updateMemberAccessSchema>;
+
+/** One member's own access; `null` goes back to the setlist's default. */
+export const setMemberAccessSchema = z.object({
+  access: memberAccess.nullable(),
+});
+export type SetMemberAccessDto = z.infer<typeof setMemberAccessSchema>;
+
 /** Turn on "Sync to conductor", or hand conducting over. Omit to conduct yourself. */
 export const startLiveSyncSchema = z.object({
   conductorUserId: uuid.optional(),

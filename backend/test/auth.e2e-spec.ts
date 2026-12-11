@@ -137,6 +137,34 @@ describe('Auth (e2e)', () => {
     await api().get('/auth/me').set('Cookie', cookie).expect(401);
   });
 
+  it('updates your display name, and only yours', async () => {
+    await api().patch('/me').send({ displayName: 'Nope' }).expect(401);
+    const cookie = sessionCookie(
+      await login({
+        email: 'ada@example.com',
+        password: 'correct horse battery',
+      }).expect(200),
+    );
+    const res = await api()
+      .patch('/me')
+      .set('Cookie', cookie)
+      .send({ displayName: '  Ada King  ', email: 'evil@example.com' })
+      .expect(200);
+    expect(res.body).toMatchObject({
+      displayName: 'Ada King',
+      email: 'ada@example.com',
+    });
+    expect(res.body).not.toHaveProperty('passwordHash');
+    expect(
+      (await api().get('/auth/me').set('Cookie', cookie)).body.displayName,
+    ).toBe('Ada King');
+    await api()
+      .patch('/me')
+      .set('Cookie', cookie)
+      .send({ displayName: '   ' })
+      .expect(400);
+  });
+
   it('requires a session for /auth/me', async () => {
     await api().get('/auth/me').expect(401);
   });

@@ -39,8 +39,13 @@ import {
   updateSetlistSchema,
   type UpdateShareDto,
   updateShareSchema,
+  type SetMemberAccessDto,
+  setMemberAccessSchema,
+  type UpdateMemberAccessDto,
+  updateMemberAccessSchema,
 } from './setlists.schemas.js';
 import { LiveSyncService } from './live-sync.service.js';
+import { SetlistMembersService } from './setlist-members.service.js';
 import { SetlistsService } from './setlists.service.js';
 
 /**
@@ -52,6 +57,7 @@ export class SetlistsController {
   constructor(
     private readonly setlists: SetlistsService,
     private readonly liveSync: LiveSyncService,
+    private readonly members: SetlistMembersService,
   ) {}
 
   /* ---- setlists ---- */
@@ -225,6 +231,38 @@ export class SetlistsController {
     @Param('itemId', { schema: uuid }) itemId: string,
   ) {
     return this.setlists.removeItem(setlistId, itemId, userId);
+  }
+
+  /* ---- band members ---- */
+
+  /** Who gets the setlist without a share: its owner, or its band's members and their roles. */
+  @Get(':setlistId/members')
+  listMembers(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    return this.members.list(setlistId, userId);
+  }
+
+  /** Owner. What the band's plain members get by default. */
+  @Patch(':setlistId/members')
+  setMemberDefault(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+    @Body({ schema: updateMemberAccessSchema }) body: UpdateMemberAccessDto,
+  ) {
+    return this.members.setDefault(setlistId, userId, body);
+  }
+
+  /** Owner. One plain member's access; `access: null` goes back to the default. */
+  @Put(':setlistId/members/:memberId')
+  setMemberAccess(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+    @Param('memberId', { schema: uuid }) memberId: string,
+    @Body({ schema: setMemberAccessSchema }) body: SetMemberAccessDto,
+  ) {
+    return this.members.setMember(setlistId, memberId, userId, body);
   }
 
   /* ---- shares ---- */

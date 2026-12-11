@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { IconButton, Logo } from '@setlist/design-system'
-import { useLogoutMutation } from '../api/auth'
+import { Logo } from '@setlist/design-system'
 import { useAuthStore } from '../stores/auth-store'
-import { ListIcon, LogoutIcon, MusicIcon, StarIcon, UsersIcon } from './icons'
+import { ListIcon, MusicIcon, StarIcon, UsersIcon } from './icons'
+import { UserMenu } from './UserMenu'
 
 const NAV = [
   { to: '/', label: 'Setlists', icon: <ListIcon />, end: true },
@@ -15,7 +15,6 @@ const ADMIN_NAV = { to: '/admin/catalog', label: 'Catalog', icon: <StarIcon />, 
 /** Header + navigation around every signed-in screen (live mode excepted). */
 export function AppShell() {
   const user = useAuthStore((s) => s.user)
-  const logout = useLogoutMutation()
   const nav = user?.isAdmin ? [...NAV, ADMIN_NAV] : NAV
 
   return (
@@ -47,11 +46,8 @@ export function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm text-white/70 md:inline">{user?.displayName}</span>
-            <IconButton label="Log out" onClick={() => logout.mutate()} disabled={logout.isPending}>
-              <LogoutIcon />
-            </IconButton>
+          <div className="ml-auto">
+            <UserMenu />
           </div>
         </div>
       </header>

@@ -50,7 +50,7 @@ export function ChordChart({
               <div key={l} className="flex flex-wrap items-end">
                 {line.segments.map((seg, s) => (
                   <span key={s} className="inline-flex flex-col whitespace-pre">
-                    {hasChords && <span className="min-h-[1.3em] pr-2 font-semibold text-gold">{seg.chord ?? ' '}</span>}
+                    {hasChords && <span className="mt-[0.5em] -mb-[0.2em] min-h-[1em] pr-2 text-[0.8em] leading-none font-semibold text-gold">{seg.chord ?? ' '}</span>}
                     <span>{seg.text || (seg.chord ? ' ' : '')}</span>
                   </span>
                 ))}

@@ -1,7 +1,18 @@
-import { Controller, Delete, Put, UploadedFile } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Patch,
+  Put,
+  UploadedFile,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import type { StoredUpload } from '@nestjs/storage';
 import { MediaService, UploadImage } from '../media/media.service.js';
+import {
+  type UpdateProfileDto,
+  updateProfileSchema,
+} from './profile.schemas.js';
 import {
   type PublicUser,
   toPublicUser,
@@ -15,6 +26,15 @@ export class ProfileController {
     private readonly users: UsersRepository,
     private readonly media: MediaService,
   ) {}
+
+  /** Updates your display name. */
+  @Patch()
+  async update(
+    @CurrentUser('id') userId: string,
+    @Body({ schema: updateProfileSchema }) body: UpdateProfileDto,
+  ): Promise<PublicUser> {
+    return toPublicUser(await this.users.updateProfile(userId, body));
+  }
 
   /**
    * Uploads a profile picture: multipart, the file in the `image` field (JPEG,

@@ -110,6 +110,12 @@ export const setlistStatus = pgEnum('setlist_status', [
   'performed',
 ]);
 export const setlistRole = pgEnum('setlist_role', ['editor', 'viewer']);
+/** What plain members of a band get on that band's setlist; `none` hides it from them. */
+export const setlistMemberAccess = pgEnum('setlist_member_access', [
+  'editor',
+  'viewer',
+  'none',
+]);
 export const setlistItemType = pgEnum('setlist_item_type', [
   'song',
   'break',
@@ -275,6 +281,14 @@ export const setlists = pgTable(
     targetDurationSec: integer('target_duration_sec'),
     status: setlistStatus('status').notNull().default('draft'),
     notes: text('notes'),
+    /**
+     * Band setlists: what the band's plain members may do, unless
+     * `setlist_member_overrides` says otherwise for one of them. The band's
+     * owners and admins always own its setlists.
+     */
+    memberAccess: setlistMemberAccess('member_access')
+      .notNull()
+      .default('editor'),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -323,6 +337,31 @@ export const setlistShares = pgTable(
     unique('setlist_shares_setlist_band_unique').on(t.setlistId, t.bandId),
     index('setlist_shares_user_id_idx').on(t.userId),
     index('setlist_shares_band_id_idx').on(t.bandId),
+  ],
+);
+
+/**
+ * One band member's access to one of the band's setlists, in place of the
+ * setlist's `member_access`. Ignored once they're no longer a plain member.
+ */
+export const setlistMemberOverrides = pgTable(
+  'setlist_member_overrides',
+  {
+    setlistId: uuid('setlist_id')
+      .notNull()
+      .references(() => setlists.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    access: setlistMemberAccess('access').notNull(),
+    updatedBy: uuid('updated_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.setlistId, t.userId] }),
+    index('setlist_member_overrides_user_id_idx').on(t.userId),
   ],
 );
 

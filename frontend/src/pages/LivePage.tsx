@@ -44,6 +44,17 @@ function useWakeLock() {
   }, [])
 }
 
+/**
+ * An owner who switched sync off keeps it off for this setlist until they
+ * close the browser tab, so reloading live view doesn't turn it back on.
+ */
+const syncOffKey = (setlistId: string) => `live-sync-off:${setlistId}`
+const syncTurnedOff = (setlistId: string) => sessionStorage.getItem(syncOffKey(setlistId)) === '1'
+function rememberSyncOff(setlistId: string, off: boolean) {
+  if (off) sessionStorage.setItem(syncOffKey(setlistId), '1')
+  else sessionStorage.removeItem(syncOffKey(setlistId))
+}
+
 /** First item still to play, so reopening live mode resumes where the band is. */
 const resumeIndex = (items: SetlistItem[]) => {
   const lastDone = items.findLastIndex((i) => i.liveStatus !== 'planned')
@@ -109,6 +120,27 @@ export function LivePage() {
   const editable = can(query.data?.myRole, 'editor')
   const isOwner = query.data?.myRole === 'owner'
   const item = items[current]
+
+  // You conduct; everyone jumps to where you are now.
+  const startConducting = useCallback(() => {
+    startSync.mutate(undefined, {
+      onSuccess: () => {
+        const id = items[current]?.id
+        if (id) sendPosition(id)
+      },
+    })
+  }, [startSync, items, current, sendPosition])
+
+  // Sync is on by default: an owner opening live view starts conducting, unless
+  // it's already running (then they follow) or they turned it off this session.
+  const autoStarted = useRef(false)
+  const startSyncPending = startSync.isPending
+  useEffect(() => {
+    if (autoStarted.current || !isOwner || !query.isSuccess || !sync.isSuccess || sync.data.active || startSyncPending) return
+    if (syncTurnedOff(setlistId)) return
+    autoStarted.current = true
+    startConducting()
+  }, [isOwner, query.isSuccess, sync.isSuccess, sync.data, startSyncPending, setlistId, startConducting])
 
   const mark = useCallback(
     (liveStatus: 'played' | 'skipped') => {
@@ -221,15 +253,13 @@ export function LivePage() {
               aria-checked={syncOn}
               disabled={startSync.isPending || stopSync.isPending}
               onClick={() => {
-                if (syncOn) stopSync.mutate()
-                // You conduct; everyone jumps to where you are now.
-                else
-                  startSync.mutate(undefined, {
-                    onSuccess: () => {
-                      const id = items[current]?.id
-                      if (id) sendPosition(id)
-                    },
-                  })
+                if (syncOn) {
+                  stopSync.mutate()
+                  rememberSyncOff(setlistId, true)
+                } else {
+                  rememberSyncOff(setlistId, false)
+                  startConducting()
+                }
               }}
               className="flex h-10 items-center gap-2 rounded-full bg-white/10 pr-4 pl-1.5 text-sm font-medium text-white/85 transition hover:bg-white/15 disabled:opacity-50"
             >

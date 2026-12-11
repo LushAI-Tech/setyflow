@@ -116,6 +116,131 @@ describe('Bands, songs and setlists (e2e)', () => {
     expect(moved.status).toBe('draft');
   });
 
+  it('lets owners set what band members may do with a setlist, one by one too', async () => {
+    const [boss, ann, ben, outsider] = await Promise.all([
+      signUp('Boss'),
+      signUp('Ann'),
+      signUp('Ben'),
+      signUp('Outsider'),
+    ]);
+    const band = (
+      await as(boss).post('/bands', { name: 'Access Band' }).expect(201)
+    ).body as { id: string };
+    for (const who of [ann, ben])
+      await as(boss)
+        .post(`/bands/${band.id}/members`, { email: who.email })
+        .expect(201);
+    const setlist = (
+      await as(boss)
+        .post('/setlists', { bandId: band.id, name: 'Access Show' })
+        .expect(201)
+    ).body as { id: string };
+    const url = `/setlists/${setlist.id}`;
+    const roleOf = async (who: Agent) => {
+      const res = await as(who).get(url);
+      return res.status === 404 ? null : (res.body.myRole as string);
+    };
+    const listed = async (who: Agent) =>
+      (
+        (await as(who).get('/setlists').expect(200)).body as { id: string }[]
+      ).some((s) => s.id === setlist.id);
+
+    // By default every member edits, as before.
+    expect(await roleOf(ann)).toBe('editor');
+    const people = (await as(boss).get(`${url}/members`).expect(200)).body;
+    expect(people).toMatchObject({
+      band: { id: band.id },
+      memberAccess: 'editor',
+    });
+    expect(people.members[0]).toMatchObject({
+      user: { id: boss.id, email: boss.email },
+      bandRole: 'owner',
+      role: 'owner',
+    });
+    // Members see each other, but not emails.
+    const seen = (await as(ann).get(`${url}/members`).expect(200)).body;
+    expect(seen.members[0].user).not.toHaveProperty('email');
+    await as(outsider).get(`${url}/members`).expect(404);
+
+    // Only owners change it.
+    await as(ann)
+      .patch(`${url}/members`, { memberAccess: 'viewer' })
+      .expect(403);
+    await as(boss)
+      .patch(`${url}/members`, { memberAccess: 'viewer' })
+      .expect(200);
+    expect(await roleOf(ann)).toBe('viewer');
+    await as(ann).patch(url, { name: 'Renamed' }).expect(403);
+
+    // One member gets more than the default.
+    const after = (
+      await as(boss)
+        .put(`${url}/members/${ann.id}`, { access: 'editor' })
+        .expect(200)
+    ).body;
+    expect(
+      after.members.find((m: { user: { id: string } }) => m.user.id === ann.id),
+    ).toMatchObject({ override: 'editor', role: 'editor' });
+    expect(await roleOf(ann)).toBe('editor');
+    expect(await roleOf(ben)).toBe('viewer');
+    await as(boss)
+      .put(`${url}/members/${boss.id}`, { access: 'viewer' })
+      .expect(400);
+    await as(boss)
+      .put(`${url}/members/${outsider.id}`, { access: 'viewer' })
+      .expect(404);
+
+    // No access hides it from the band, unless shared with them.
+    await as(boss)
+      .patch(`${url}/members`, { memberAccess: 'none' })
+      .expect(200);
+    expect(await roleOf(ben)).toBeNull();
+    expect(await listed(ben)).toBe(false);
+    expect(await roleOf(ann)).toBe('editor');
+    await as(boss)
+      .post(`${url}/shares`, { email: ben.email, role: 'viewer' })
+      .expect(201);
+    expect(await roleOf(ben)).toBe('viewer');
+    expect(await listed(ben)).toBe(true);
+
+    // Back to the default: Ann loses access too.
+    await as(boss)
+      .put(`${url}/members/${ann.id}`, { access: null })
+      .expect(200);
+    expect(await roleOf(ann)).toBeNull();
+
+    // Conducting is for those who can edit.
+    await as(boss)
+      .patch(`${url}/members`, { memberAccess: 'viewer' })
+      .expect(200);
+    await as(boss)
+      .put(`${url}/members/${ann.id}`, { access: 'editor' })
+      .expect(200);
+    await as(boss).put(`${url}/live/sync`, {}).expect(200);
+    const conductors = (
+      await as(boss).get(`${url}/live/sync/conductors`).expect(200)
+    ).body as { id: string }[];
+    expect(conductors.map((c) => c.id).sort()).toEqual(
+      [boss.id, ann.id].sort(),
+    );
+
+    // Personal setlists have an owner, not members.
+    const solo = (
+      await as(boss).post('/setlists', { name: 'Solo' }).expect(201)
+    ).body as { id: string };
+    const soloPeople = (
+      await as(boss).get(`/setlists/${solo.id}/members`).expect(200)
+    ).body;
+    expect(soloPeople).toMatchObject({
+      owner: { id: boss.id },
+      band: null,
+      members: [],
+    });
+    await as(boss)
+      .patch(`/setlists/${solo.id}/members`, { memberAccess: 'viewer' })
+      .expect(400);
+  });
+
   describe('bands', () => {
     let owner: Agent;
     let admin: Agent;

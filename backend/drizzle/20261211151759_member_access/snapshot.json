@@ -1,0 +1,373 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b1ac1aa1-0c5f-4f5d-8283-7989b1c94c77",
+  "prevIds": [
+    "41a326c9-c452-47c1-ac57-09170232564b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "setlist_member_access"
+      ],
+      "writes": [
+        "s|enum|public.setlist_member_access",
+        "n|enum|public.setlist_member_access",
+        "e|enum|public.setlist_member_access",
+        "n|type|public.setlist_member_access"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_member_overrides"
+      ],
+      "writes": [
+        "s|tbl|public.setlist_member_overrides",
+        "n|tbl|public.setlist_member_overrides",
+        "e|tbl|public.setlist_member_overrides",
+        "n|rel|public.setlist_member_overrides",
+        "n|type|public.setlist_member_overrides",
+        "n|rel|public.setlist_member_overrides_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.setlist_member_access"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setlists",
+        "member_access"
+      ],
+      "writes": [
+        "s|col|public.setlists.member_access",
+        "n|col|public.setlists.member_access",
+        "e|col|public.setlists.member_access"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|enum|public.setlist_member_access"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "setlist_member_overrides",
+        "setlist_member_overrides_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.setlist_member_overrides_user_id_idx",
+        "n|idx|public.setlist_member_overrides_user_id_idx",
+        "e|idx|public.setlist_member_overrides_user_id_idx",
+        "n|rel|public.setlist_member_overrides_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_member_overrides",
+        "n|sch|public",
+        "n|col|public.setlist_member_overrides.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_member_overrides"
+      ],
+      "writes": [
+        "s|fk|public.setlist_member_overrides.setlist_member_overrides_setlist_id_setlists_id_fkey",
+        "n|fk|public.setlist_member_overrides.setlist_member_overrides_setlist_id_setlists_id_fkey",
+        "e|fk|public.setlist_member_overrides.setlist_member_overrides_setlist_id_setlists_id_fkey",
+        "n|con|public.setlist_member_overrides.setlist_member_overrides_setlist_id_setlists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_member_overrides",
+        "n|sch|public",
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlist_member_overrides.setlist_id",
+        "n|col|public.setlists.id",
+        "e|uniqueness|public.setlists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_member_overrides"
+      ],
+      "writes": [
+        "s|fk|public.setlist_member_overrides.setlist_member_overrides_user_id_users_id_fkey",
+        "n|fk|public.setlist_member_overrides.setlist_member_overrides_user_id_users_id_fkey",
+        "e|fk|public.setlist_member_overrides.setlist_member_overrides_user_id_users_id_fkey",
+        "n|con|public.setlist_member_overrides.setlist_member_overrides_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_member_overrides",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlist_member_overrides.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_member_overrides"
+      ],
+      "writes": [
+        "s|fk|public.setlist_member_overrides.setlist_member_overrides_updated_by_users_id_fkey",
+        "n|fk|public.setlist_member_overrides.setlist_member_overrides_updated_by_users_id_fkey",
+        "e|fk|public.setlist_member_overrides.setlist_member_overrides_updated_by_users_id_fkey",
+        "n|con|public.setlist_member_overrides.setlist_member_overrides_updated_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_member_overrides",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlist_member_overrides.updated_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_member_overrides",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_member_access",
+        "values": [
+          "editor",
+          "viewer",
+          "none"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "setlist_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "access",
+        "type": "setlist_member_access",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "member_access",
+        "type": "setlist_member_access",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'editor'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "setlist_member_overrides_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "setlist_member_overrides_setlist_id_setlists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setlist_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "setlists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "setlist_member_overrides_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "setlist_member_overrides_updated_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_member_overrides",
+        "name": "setlist_member_overrides_pkey",
+        "columns": [
+          "setlist_id",
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

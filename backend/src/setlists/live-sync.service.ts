@@ -28,6 +28,7 @@ import {
   bandMembers,
   setlistItems,
   setlistLiveSync,
+  setlistMemberOverrides,
   setlistShares,
   users,
 } from '../db/schema.js';
@@ -38,7 +39,7 @@ import {
   type LiveMessage,
   type LiveSyncState,
 } from './live-sync.hub.js';
-import { SetlistAccess } from './setlist-access.service.js';
+import { roleFromBand, SetlistAccess } from './setlist-access.service.js';
 import type { StartLiveSyncDto } from './setlists.schemas.js';
 
 /** A stream ends after this long; the browser reconnects, through the sign-in check. */
@@ -231,13 +232,28 @@ export class LiveSyncService {
   private async editorIds(setlist: Setlist): Promise<string[]> {
     const ids = new Set<string>();
     if (setlist.ownerUserId) ids.add(setlist.ownerUserId);
-    // Every member of the setlist's own band can edit it.
+    // Members of the setlist's own band who can edit it: owners and admins,
+    // and plain members unless their access (or the setlist's) is less.
     if (setlist.bandId) {
       const members = await this.db
-        .select({ userId: bandMembers.userId })
+        .select({
+          userId: bandMembers.userId,
+          role: bandMembers.role,
+          override: setlistMemberOverrides.access,
+        })
         .from(bandMembers)
+        .leftJoin(
+          setlistMemberOverrides,
+          and(
+            eq(setlistMemberOverrides.setlistId, setlist.id),
+            eq(setlistMemberOverrides.userId, bandMembers.userId),
+          ),
+        )
         .where(eq(bandMembers.bandId, setlist.bandId));
-      for (const m of members) ids.add(m.userId);
+      for (const m of members) {
+        const role = roleFromBand(m.role, m.override ?? setlist.memberAccess);
+        if (role === 'editor' || role === 'owner') ids.add(m.userId);
+      }
     }
     const shares = await this.db
       .select({ userId: setlistShares.userId, bandId: setlistShares.bandId })

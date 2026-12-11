@@ -28,6 +28,7 @@ import {
   bands,
   setlistItems,
   setlists,
+  setlistMemberOverrides,
   setlistShares,
   songs,
   songWriters,
@@ -179,6 +180,19 @@ export class SetlistsService {
     const myBandIds = myBands.map((b) => b.bandId);
     const bandRole = new Map(myBands.map((b) => [b.bandId, b.role]));
 
+    // My own access to some of my bands' setlists, in place of their default.
+    const overrides = new Map(
+      (
+        await this.db
+          .select({
+            setlistId: setlistMemberOverrides.setlistId,
+            access: setlistMemberOverrides.access,
+          })
+          .from(setlistMemberOverrides)
+          .where(eq(setlistMemberOverrides.userId, userId))
+      ).map((o) => [o.setlistId, o.access]),
+    );
+
     const shareGrantees = [eq(setlistShares.userId, userId)];
     if (myBandIds.length)
       shareGrantees.push(inArray(setlistShares.bandId, myBandIds));
@@ -213,12 +227,15 @@ export class SetlistsService {
       );
 
     const on = today();
-    return rows.map(({ setlist, bandName, itemCount }) => {
+    const listed = rows.map(({ setlist, bandName, itemCount }) => {
       const own: SetlistRole | null =
         setlist.ownerUserId === userId
           ? 'owner'
           : setlist.bandId && bandRole.has(setlist.bandId)
-            ? roleFromBand(bandRole.get(setlist.bandId)!)
+            ? roleFromBand(
+                bandRole.get(setlist.bandId)!,
+                overrides.get(setlist.id) ?? setlist.memberAccess,
+              )
             : null;
       const source: SetlistSource = own
         ? setlist.ownerUserId === userId
@@ -230,10 +247,14 @@ export class SetlistsService {
         status: effectiveStatus(setlist, on),
         bandName,
         itemCount,
-        myRole: strongest([own, ...(shareRoles.get(setlist.id) ?? [])])!,
+        myRole: strongest([own, ...(shareRoles.get(setlist.id) ?? [])]),
         source,
       };
     });
+    // A band setlist kept from its members (and not shared with me) isn't mine to see.
+    return listed.flatMap((s) =>
+      s.myRole ? [{ ...s, myRole: s.myRole }] : [],
+    );
   }
 
   async create(userId: string, dto: CreateSetlistDto) {

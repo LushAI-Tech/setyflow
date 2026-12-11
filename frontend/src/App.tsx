@@ -16,6 +16,7 @@ import { SignUpPage } from './pages/SignUpPage'
 import { SongPage } from './pages/SongPage'
 import { ChartEditorPage } from './pages/ChartEditorPage'
 import { SongsPage } from './pages/SongsPage'
+import { ProfilePage } from './pages/ProfilePage'
 
 /** `/songs…` became `/my-songs…` and `/bands…` `/my-bands…`: keep the rest of the path and the query (`?band=`, `?writer=`). */
 function RenamedRouteRedirect() {
@@ -46,6 +47,7 @@ function App() {
             {/* Old addresses (bookmarks, history) still land on the right page. */}
             <Route path="songs/*" element={<RenamedRouteRedirect />} />
             <Route path="my-bands" element={<BandsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
             <Route path="my-bands/:bandId" element={<BandPage />} />
             {/* Old links. */}
             <Route path="bands/*" element={<RenamedRouteRedirect />} />

@@ -41,6 +41,7 @@ export type NewSetlist = typeof setlists.$inferInsert;
 
 export type SetlistShare = typeof setlistShares.$inferSelect;
 export type SetlistShareRole = SetlistShare['role'];
+export type SetlistMemberAccess = Setlist['memberAccess'];
 
 export type SetlistItem = typeof setlistItems.$inferSelect;
 export type NewSetlistItem = typeof setlistItems.$inferInsert;

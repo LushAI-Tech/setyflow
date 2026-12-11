@@ -5,11 +5,17 @@ import {
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, inArray, or, type SQL } from 'drizzle-orm';
-import { bandMembers, setlists, setlistShares } from '../db/schema.js';
+import {
+  bandMembers,
+  setlistMemberOverrides,
+  setlists,
+  setlistShares,
+} from '../db/schema.js';
 import type {
   BandRole,
   Database,
   Setlist,
+  SetlistMemberAccess,
   SetlistShareRole,
 } from '../db/types.js';
 
@@ -26,9 +32,20 @@ export const strongest = (
     null,
   );
 
-/** A band role, applied to that band's own setlists. */
-export const roleFromBand = (role: BandRole): SetlistRole =>
-  role === 'owner' || role === 'admin' ? 'owner' : 'editor';
+/**
+ * A band member's role on one of that band's own setlists: owners and admins
+ * own them; plain members get `access` (their override, else the setlist's
+ * `memberAccess`), and `none` means no role at all.
+ */
+export const roleFromBand = (
+  role: BandRole,
+  access: SetlistMemberAccess,
+): SetlistRole | null =>
+  role === 'owner' || role === 'admin'
+    ? 'owner'
+    : access === 'none'
+      ? null
+      : access;
 
 const DENIED: Record<SetlistRole, string> = {
   viewer: 'You need access to this setlist',
@@ -40,7 +57,8 @@ const DENIED: Record<SetlistRole, string> = {
  * The single place that decides who may do what with a setlist. A user's
  * role is the strongest of:
  * - owner of a personal setlist → owner
- * - owner/admin of the setlist's band → owner; any other band member → editor
+ * - owner/admin of the setlist's band → owner; any other band member → the
+ *   setlist's member access, or their own override (none: nothing)
  * - a share with the user → its role
  * - a share with a band the user is currently in → its role
  */
@@ -59,7 +77,20 @@ export class SetlistAccess {
 
     const ownBand =
       setlist.bandId && myBands.find((b) => b.bandId === setlist.bandId);
-    if (ownBand) candidates.push(roleFromBand(ownBand.role));
+    if (ownBand) {
+      const [override] = await this.db
+        .select({ access: setlistMemberOverrides.access })
+        .from(setlistMemberOverrides)
+        .where(
+          and(
+            eq(setlistMemberOverrides.setlistId, setlist.id),
+            eq(setlistMemberOverrides.userId, userId),
+          ),
+        );
+      candidates.push(
+        roleFromBand(ownBand.role, override?.access ?? setlist.memberAccess),
+      );
+    }
 
     const grantees: SQL[] = [eq(setlistShares.userId, userId)];
     if (myBands.length) {

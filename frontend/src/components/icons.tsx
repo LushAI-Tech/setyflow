@@ -73,6 +73,9 @@ export const LogoutIcon = (p: IconProps) => <Icon {...p}><path d="M15 4h3a2 2 0 
 export const SyncIcon = (p: IconProps) => (
   <Icon {...p}><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4" /></Icon>
 )
+export const UserIcon = (p: IconProps) => (
+  <Icon {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Icon>
+)
 export const UndoIcon = (p: IconProps) => <Icon {...p}><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></Icon>
 export const ScissorsIcon = (p: IconProps) => (
   <Icon {...p}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></Icon>
