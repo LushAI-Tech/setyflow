@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "11ddc957-bfd9-4a57-9d10-00310ffd31f4",
+  "prevIds": [
+    "4f5a365d-dac1-4a4a-b30f-e945da2c1267"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bands",
+        "cover_image_url"
+      ],
+      "writes": [
+        "s|col|public.bands.cover_image_url",
+        "n|col|public.bands.cover_image_url",
+        "e|col|public.bands.cover_image_url"
+      ],
+      "reads": [
+        "n|tbl|public.bands",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bands",
+        "cover_image_key"
+      ],
+      "writes": [
+        "s|col|public.bands.cover_image_key",
+        "n|col|public.bands.cover_image_key",
+        "e|col|public.bands.cover_image_key"
+      ],
+      "reads": [
+        "n|tbl|public.bands",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "avatar_key"
+      ],
+      "writes": [
+        "s|col|public.users.avatar_key",
+        "n|col|public.users.avatar_key",
+        "e|col|public.users.avatar_key"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "cover_image_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bands",
+        "name": "cover_image_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "avatar_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

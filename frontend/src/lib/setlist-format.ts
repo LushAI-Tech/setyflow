@@ -31,3 +31,9 @@ export const ITEM_LABEL: Record<ItemType, string> = {
   encore: 'Encore',
   note: 'Note',
 }
+
+/**
+ * Whether a setlist's date has passed (the day itself doesn't count). The
+ * server then reports it as performed, whatever it was marked.
+ */
+export const datePassed = (eventDate: string | null | undefined, today = todayIso()) => !!eventDate && eventDate < today

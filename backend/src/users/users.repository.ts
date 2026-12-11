@@ -84,4 +84,28 @@ export class UsersRepository {
       })
       .where(eq(users.id, id));
   }
+
+  /**
+   * Sets (or with `null`, clears) the user's uploaded avatar. Returns the user
+   * and the storage key of the avatar it replaced, for the caller to delete.
+   */
+  async setAvatar(
+    id: string,
+    avatar: { key: string; url: string } | null,
+  ): Promise<{ user: User; previousKey: string | null }> {
+    return this.db.transaction(async (tx) => {
+      // Locked, so two uploads at once can't both miss the one they replace.
+      const [current] = await tx
+        .select({ avatarKey: users.avatarKey })
+        .from(users)
+        .where(eq(users.id, id))
+        .for('update');
+      const [user] = await tx
+        .update(users)
+        .set({ avatarKey: avatar?.key ?? null, avatarUrl: avatar?.url ?? null })
+        .where(eq(users.id, id))
+        .returning();
+      return { user, previousKey: current?.avatarKey ?? null };
+    });
+  }
 }

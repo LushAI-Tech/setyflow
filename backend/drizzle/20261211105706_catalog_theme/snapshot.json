@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "425c55b9-c19d-44ce-bbb0-084e7309c529",
+  "prevIds": [
+    "105ab27f-b7fa-4879-b82d-a01353751276"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "catalog_songs",
+        "theme"
+      ],
+      "writes": [
+        "s|col|public.catalog_songs.theme",
+        "n|col|public.catalog_songs.theme",
+        "e|col|public.catalog_songs.theme"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|enum|public.song_theme"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "theme",
+        "type": "song_theme",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

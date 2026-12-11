@@ -11,6 +11,7 @@ import {
   eq,
   exists,
   ilike,
+  isNull,
   ne,
   or,
   sql,
@@ -29,6 +30,7 @@ import type {
   CatalogStatus,
   Database,
   Song,
+  SongTheme,
 } from '../db/types.js';
 import { type SongCredit, WritersService } from '../writers/writers.service.js';
 import type {
@@ -47,6 +49,7 @@ export interface PublicCatalogSong {
   key: string | null;
   bpm: number | null;
   timeSignature: string | null;
+  theme: SongTheme | null;
   durationSec: number | null;
   referenceUrl: string | null;
   publicDomain: boolean;
@@ -56,6 +59,12 @@ export interface PublicCatalogSong {
 
 /** What admins see: everything, including review state and provenance. */
 export type AdminCatalogSong = CatalogSong & { writers: SongCredit[] };
+
+/** A song library: a band's, or a person's own. */
+export type Library = { bandId: string } | { ownerUserId: string };
+
+/** The database or a transaction. */
+type Runner = Pick<Database, 'select' | 'insert' | 'delete'>;
 
 const SEARCH_LIMIT = 25;
 const ADMIN_LIST_LIMIT = 200;
@@ -74,18 +83,104 @@ export class CatalogService {
   ) {}
 
   /** Published songs matching title, original artist or writer; exact and prefix title matches first. */
-  async search(q: string | undefined): Promise<PublicCatalogSong[]> {
-    const rows = await this.query('published', q, SEARCH_LIMIT);
+  async search(
+    q: string | undefined,
+    theme?: SongTheme,
+  ): Promise<PublicCatalogSong[]> {
+    const rows = await this.query('published', q, SEARCH_LIMIT, theme);
     return (await this.withWriters(rows)).map(toPublic);
   }
 
-  /** Copies a published catalog song into a library you use. 201 with the new song. */
+  /**
+   * Copies a published catalog song into a library you use. 201 with the new
+   * song; 409 if the library already has it (see `findInLibrary`).
+   */
   async addToLibrary(
     catalogSongId: string,
     userId: string,
     dto: AddFromCatalogDto,
   ): Promise<Song & { writers: SongCredit[] }> {
-    const [entry] = await this.db
+    const entry = await this.requirePublished(catalogSongId);
+    const bandId = dto.bandId ?? null;
+    if (bandId) await this.bands.requireRole(bandId, userId);
+    const library: Library = bandId ? { bandId } : { ownerUserId: userId };
+    if (await this.findInLibrary(entry, library)) {
+      throw new ConflictException('This song is already in that library');
+    }
+    return this.db.transaction((tx) =>
+      this.copyInto(tx, entry, library, userId),
+    );
+  }
+
+  /**
+   * A song of `library` (archived ones too) that is this catalog entry: one
+   * added from it, or one with the same title and original artist, ignoring
+   * case and surrounding spaces (a copy from another library, or typed in).
+   */
+  private async findInLibrary(
+    entry: CatalogSong,
+    library: Library,
+  ): Promise<string | null> {
+    const norm = (column: typeof songs.title | typeof songs.artist) =>
+      sql`coalesce(lower(trim(${column})), '')`;
+    const [match] = await this.db
+      .select({ id: songs.id })
+      .from(songs)
+      .where(
+        and(
+          'bandId' in library
+            ? eq(songs.bandId, library.bandId)
+            : eq(songs.ownerUserId, library.ownerUserId),
+          or(
+            eq(songs.catalogSongId, entry.id),
+            and(
+              eq(norm(songs.title), entry.title.trim().toLowerCase()),
+              eq(
+                norm(songs.artist),
+                entry.originalArtist?.trim().toLowerCase() ?? '',
+              ),
+            ),
+          ),
+        ),
+      )
+      .limit(1);
+    return match?.id ?? null;
+  }
+
+  /**
+   * The library's song for a published catalog entry: its active copy if it
+   * already has one, else a new copy. The caller checks access to the
+   * library; pass a transaction to make the copy part of a larger write.
+   */
+  async librarySongFor(
+    catalogSongId: string,
+    library: Library,
+    userId: string,
+    runner: Runner = this.db,
+  ): Promise<Song> {
+    const entry = await this.requirePublished(catalogSongId, runner);
+    const [existing] = await runner
+      .select()
+      .from(songs)
+      .where(
+        and(
+          eq(songs.catalogSongId, entry.id),
+          'bandId' in library
+            ? eq(songs.bandId, library.bandId)
+            : eq(songs.ownerUserId, library.ownerUserId),
+          isNull(songs.archivedAt),
+        ),
+      )
+      .orderBy(asc(songs.createdAt))
+      .limit(1);
+    return existing ?? this.copyInto(runner, entry, library, userId);
+  }
+
+  private async requirePublished(
+    catalogSongId: string,
+    runner: Runner = this.db,
+  ): Promise<CatalogSong> {
+    const [entry] = await runner
       .select()
       .from(catalogSongs)
       .where(
@@ -95,38 +190,45 @@ export class CatalogService {
         ),
       );
     if (!entry) throw new NotFoundException('Catalog song not found');
-    const bandId = dto.bandId ?? null;
-    if (bandId) await this.bands.requireRole(bandId, userId);
+    return entry;
+  }
 
-    return this.db.transaction(async (tx) => {
-      const [song] = await tx
-        .insert(songs)
-        .values({
-          title: entry.title,
-          artist: entry.originalArtist,
-          key: entry.key,
-          bpm: entry.bpm,
-          timeSignature: entry.timeSignature,
-          durationSec: entry.durationSec,
-          referenceUrl: entry.referenceUrl,
-          chart: entry.publicDomain ? entry.chart : null,
-          catalogSongId: entry.id,
-          ...(bandId ? { bandId } : { ownerUserId: userId }),
-        })
-        .returning();
-      const credits =
-        (await this.writers.catalogCreditsFor([entry.id], tx)).get(entry.id) ??
-        [];
-      if (credits.length) {
-        await this.writers.setCredits(
-          tx,
-          song.id,
-          userId,
-          credits.map((c) => ({ writerId: c.id, role: c.role })),
-        );
-      }
-      return { ...song, writers: credits };
-    });
+  /** A private copy of the entry, with its writing credits, in `library`. */
+  private async copyInto(
+    runner: Runner,
+    entry: CatalogSong,
+    library: Library,
+    userId: string,
+  ): Promise<Song & { writers: SongCredit[] }> {
+    const [song] = await runner
+      .insert(songs)
+      .values({
+        title: entry.title,
+        artist: entry.originalArtist,
+        key: entry.key,
+        bpm: entry.bpm,
+        timeSignature: entry.timeSignature,
+        theme: entry.theme,
+        durationSec: entry.durationSec,
+        referenceUrl: entry.referenceUrl,
+        chart: entry.publicDomain ? entry.chart : null,
+        catalogSongId: entry.id,
+        ...library,
+      })
+      .returning();
+    const credits =
+      (await this.writers.catalogCreditsFor([entry.id], runner)).get(
+        entry.id,
+      ) ?? [];
+    if (credits.length) {
+      await this.writers.setCredits(
+        runner,
+        song.id,
+        userId,
+        credits.map((c) => ({ writerId: c.id, role: c.role })),
+      );
+    }
+    return { ...song, writers: credits };
   }
 
   /* ---------------------------- admin ---------------------------- */
@@ -262,12 +364,21 @@ export class CatalogService {
     if (dupe) throw new ConflictException('title: Already in the catalog');
   }
 
-  private query(status: CatalogStatus, q: string | undefined, limit: number) {
+  private query(
+    status: CatalogStatus,
+    q: string | undefined,
+    limit: number,
+    theme?: SongTheme,
+  ) {
     const term = q?.trim().replace(/\s+/g, ' ') ?? '';
     const lowered = term.toLowerCase();
+    const ofStatus = and(
+      eq(catalogSongs.status, status),
+      theme ? eq(catalogSongs.theme, theme) : undefined,
+    );
     const where = term
       ? and(
-          eq(catalogSongs.status, status),
+          ofStatus,
           or(
             ilike(catalogSongs.title, containsPattern(term)),
             ilike(catalogSongs.originalArtist, containsPattern(term)),
@@ -285,7 +396,7 @@ export class CatalogService {
             ),
           ),
         )
-      : eq(catalogSongs.status, status);
+      : ofStatus;
     return this.db
       .select()
       .from(catalogSongs)
@@ -317,6 +428,7 @@ function toPublic(entry: AdminCatalogSong): PublicCatalogSong {
     key: entry.key,
     bpm: entry.bpm,
     timeSignature: entry.timeSignature,
+    theme: entry.theme,
     durationSec: entry.durationSec,
     referenceUrl: entry.referenceUrl,
     publicDomain: entry.publicDomain,

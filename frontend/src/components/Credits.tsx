@@ -47,7 +47,7 @@ export function Credits({
               linked ? (
                 <Link
                   key={w.id}
-                  to={`/songs?${new URLSearchParams({ ...(libraryBandId ? { band: libraryBandId } : {}), writer: w.id })}`}
+                  to={`/my-songs?${new URLSearchParams({ ...(libraryBandId ? { band: libraryBandId } : {}), writer: w.id })}`}
                   className="text-white/90 underline-offset-4 hover:underline"
                   title={`Songs by ${w.name} in this library`}
                 >

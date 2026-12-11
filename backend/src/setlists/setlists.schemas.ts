@@ -89,6 +89,11 @@ export const createItemSchema = z
     type: z.enum(itemTypes),
     /** A song from the setlist owner's library. */
     songId: uuid.optional(),
+    /**
+     * A published catalog song: the library's copy of it is used, made first
+     * if the library has none. Needs access to the library, not just the setlist.
+     */
+    catalogSongId: uuid.optional(),
     /** Divider/break/note text, or a one-off song not in the library. */
     title: itemFields.title.optional(),
     key: itemFields.key.optional(),
@@ -104,21 +109,30 @@ export const createItemSchema = z
   })
   .superRefine((item, ctx) => {
     if (item.type === 'song') {
-      if (!item.songId && !item.title) {
+      if (!item.songId && !item.catalogSongId && !item.title) {
         ctx.addIssue({
           code: 'custom',
           path: ['songId'],
           message: 'Pick a song or enter a title',
         });
       }
+      if (item.songId && item.catalogSongId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['catalogSongId'],
+          message: 'Pick a library song or a catalog song, not both',
+        });
+      }
       return;
     }
-    if (item.songId) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['songId'],
-        message: 'Only song items can reference a song',
-      });
+    for (const field of ['songId', 'catalogSongId'] as const) {
+      if (item[field]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'Only song items can reference a song',
+        });
+      }
     }
     for (const field of SONG_ONLY_FIELDS) {
       if (item[field] !== undefined) {
@@ -190,3 +204,13 @@ export type CreateShareDto = z.infer<typeof createShareSchema>;
 
 export const updateShareSchema = z.object({ role: shareRole });
 export type UpdateShareDto = z.infer<typeof updateShareSchema>;
+
+/** Turn on "Sync to conductor", or hand conducting over. Omit to conduct yourself. */
+export const startLiveSyncSchema = z.object({
+  conductorUserId: uuid.optional(),
+});
+export type StartLiveSyncDto = z.infer<typeof startLiveSyncSchema>;
+
+/** The item the conductor moves everyone to. */
+export const livePositionSchema = z.object({ itemId: uuid });
+export type LivePositionDto = z.infer<typeof livePositionSchema>;

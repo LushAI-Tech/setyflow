@@ -6,6 +6,9 @@
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
+/** The full URL of an API path, for what `api()` can't do (an EventSource, say). */
+export const apiUrl = (path: string) => `${API_BASE}${path}`
+
 export type FieldErrors = Partial<Record<string, string>>
 
 export class ApiError extends Error {
@@ -71,8 +74,9 @@ export async function api<T>(
     res = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // FormData (a file upload) goes as is: the browser sets the multipart Content-Type.
+      headers: body === undefined || body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Can’t reach the server. Check your connection and try again.')

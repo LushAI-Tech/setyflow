@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { fieldClasses, labelClasses, messageClasses } from "./fieldStyles";
+import { RequiredMark } from "./RequiredMark";
 
 export type TextAreaProps = {
   label: string;
@@ -19,6 +20,7 @@ export function TextArea({ label, hint, error, mono, className, id, rows = 4, ..
     <div className={["flex flex-col gap-2", className].filter(Boolean).join(" ")}>
       <label htmlFor={inputId} className={labelClasses}>
         {label}
+        {props.required && <RequiredMark />}
       </label>
       <textarea
         id={inputId}

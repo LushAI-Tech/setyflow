@@ -7,8 +7,8 @@ import { ListIcon, LogoutIcon, MusicIcon, StarIcon, UsersIcon } from './icons'
 
 const NAV = [
   { to: '/', label: 'Setlists', icon: <ListIcon />, end: true },
-  { to: '/songs', label: 'Songs', icon: <MusicIcon /> },
-  { to: '/bands', label: 'Bands', icon: <UsersIcon /> },
+  { to: '/my-songs', label: 'My Songs', icon: <MusicIcon /> },
+  { to: '/my-bands', label: 'My Bands', icon: <UsersIcon /> },
 ]
 const ADMIN_NAV = { to: '/admin/catalog', label: 'Catalog', icon: <StarIcon />, end: false }
 
@@ -86,26 +86,48 @@ export function AppShell() {
   )
 }
 
-/** Title row of a page: heading, optional line under it, actions on the right. */
+/**
+ * Title row of a page: heading, optional line under it, actions on the right.
+ * `actionsAt="top"` pins the actions to the top-right corner from small
+ * screens up, beside a long description instead of wrapping under it.
+ */
 export function PageHeader({
   title,
   eyebrow,
   description,
   actions,
+  actionsAt = 'bottom',
 }: {
   title: ReactNode
   eyebrow?: ReactNode
   description?: ReactNode
   actions?: ReactNode
+  /**
+   * `bottom` (default): beside the title, wrapping under it when there's no room.
+   * `top`: top right. `below`: always on their own row under the title, so the
+   * buttons never jump around as the title or the set of buttons changes.
+   */
+  actionsAt?: 'top' | 'bottom' | 'below'
 }) {
+  const top = actionsAt === 'top'
+  const below = actionsAt === 'below'
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+    <div
+      className={[
+        'mb-8 flex gap-4',
+        below
+          ? 'flex-col'
+          : top
+            ? 'flex-col sm:flex-row sm:items-start sm:justify-between'
+            : 'flex-wrap items-end justify-between',
+      ].join(' ')}
+    >
+      <div className={['min-w-0', top ? 'flex-1' : ''].join(' ')}>
         {eyebrow && <div className="mb-2 text-xs font-medium tracking-[0.25em] text-white/60 uppercase">{eyebrow}</div>}
         <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">{title}</h1>
         {description && <div className="mt-2 text-white/70">{description}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className={['flex flex-wrap items-center gap-2', top ? 'shrink-0' : ''].join(' ')}>{actions}</div>}
     </div>
   )
 }

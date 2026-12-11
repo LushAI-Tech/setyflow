@@ -1,17 +1,19 @@
-import { useDeferredValue, useState } from 'react'
+import { useState } from 'react'
+import { useDebouncedValue } from '../lib/use-debounced-value'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { Alert, Button, Dialog, Select, TextArea, TextField } from '@setlist/design-system'
-import { type Song, type SongInput, useCreateSong, useUpdateSong } from '../api/songs'
-import { ALL_KEYS, formatDuration, parseDuration } from '../lib/music'
+import { type Song, type SongInput, type SongTheme, useCreateSong, useUpdateSong } from '../api/songs'
+import { ALL_KEYS, formatDuration, parseDuration, timeSignatureOptions } from '../lib/music'
 import { ChordChart } from './ChordChart'
+import { ThemePicker } from './ThemePicker'
 import { type CreditDraft, WritersField } from './WritersField'
 import { fieldError, formError } from '../lib/errors'
 import { type CatalogSong, catalogSearchQueryOptions } from '../api/catalog'
 import { writerNames } from '../api/writers'
 
 type Draft = Record<
-  'title' | 'artist' | 'key' | 'bpm' | 'timeSignature' | 'duration' | 'capo' | 'tuning' | 'chart' | 'referenceUrl' | 'tags' | 'notes',
+  'title' | 'artist' | 'key' | 'bpm' | 'timeSignature' | 'duration' | 'capo' | 'tuning' | 'theme' | 'chart' | 'referenceUrl' | 'tags' | 'notes',
   string
 >
 
@@ -24,13 +26,14 @@ const toDraft = (song?: Song): Draft => ({
   duration: song?.durationSec != null ? formatDuration(song.durationSec) : '',
   capo: song?.capo?.toString() ?? '',
   tuning: song?.tuning ?? '',
+  theme: song?.theme ?? '',
   chart: song?.chart ?? '',
   referenceUrl: song?.referenceUrl ?? '',
   tags: song?.tags.join(', ') ?? '',
   notes: song?.notes ?? '',
 })
 
-const SHOWN_FIELDS = ['title', 'artist', 'key', 'bpm', 'timeSignature', 'durationSec', 'capo', 'tuning', 'chart', 'referenceUrl', 'tags', 'notes', 'writers']
+const SHOWN_FIELDS = ['title', 'artist', 'key', 'bpm', 'timeSignature', 'durationSec', 'capo', 'tuning', 'theme', 'chart', 'referenceUrl', 'tags', 'notes', 'writers']
 
 const CHART_HINT = 'ChordPro: chords in brackets before the syllable, e.g. [G]Headlights on the [Em]river. {soc} … {eoc} marks a chorus, {c: Build} a cue.'
 
@@ -54,11 +57,11 @@ export function SongFormDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(song))
   const [credits, setCredits] = useState<CreditDraft[]>(() => song?.writers.map((w) => ({ id: w.id, name: w.name, role: w.role })) ?? [])
-  const [localErrors, setLocalErrors] = useState<Partial<Record<keyof Draft, string>>>({})
+  const [localErrors, setLocalErrors] = useState<Partial<Record<keyof Draft | 'writers', string>>>({})
   const [showPreview, setShowPreview] = useState(false)
   // New songs only: offer the catalog's details when the title matches an entry.
   const [usedCatalog, setUsedCatalog] = useState<string | null>(null)
-  const titleQuery = useDeferredValue(draft.title.trim())
+  const titleQuery = useDebouncedValue(draft.title.trim())
   const catalog = useQuery({
     ...catalogSearchQueryOptions(titleQuery),
     enabled: !song && titleQuery.length >= 3,
@@ -75,6 +78,7 @@ export function SongFormDialog({
       key: d.key || entry.key || '',
       bpm: d.bpm || (entry.bpm?.toString() ?? ''),
       timeSignature: d.timeSignature || entry.timeSignature || '',
+      theme: d.theme || entry.theme || '',
       duration: d.duration || (entry.durationSec != null ? formatDuration(entry.durationSec) : ''),
       referenceUrl: d.referenceUrl || entry.referenceUrl || '',
       chart: d.chart || entry.chart || '',
@@ -100,6 +104,10 @@ export function SongFormDialog({
     const durationSec = parseDuration(draft.duration)
     if (durationSec === undefined) errors.duration = 'Use minutes:seconds, e.g. 3:45'
     if (!draft.title.trim()) errors.title = 'Give the song a title'
+    if (!draft.theme) errors.theme = 'Pick a theme'
+    // Required: who wrote it, and what to play.
+    if (!credits.length) errors.writers = 'Add at least one author or composer'
+    if (!draft.chart.trim()) errors.chart = 'Add the lyrics and chords'
     const input: SongInput = {
       title: draft.title.trim(),
       artist: draft.artist.trim() || null,
@@ -109,6 +117,7 @@ export function SongFormDialog({
       durationSec: durationSec ?? null,
       capo: int('capo', 'Capo'),
       tuning: draft.tuning.trim() || null,
+      theme: (draft.theme as SongTheme) || null,
       chart: draft.chart.trim() ? draft.chart : null,
       referenceUrl: draft.referenceUrl.trim() || null,
       tags: draft.tags.split(',').map((t) => t.trim()).filter(Boolean),
@@ -167,8 +176,9 @@ export function SongFormDialog({
             </button>
           </div>
         )}
+        <ThemePicker className="sm:col-span-6" value={draft.theme} onChange={(theme) => set('theme')({ target: { value: theme } })} error={err('theme')} />
         <div className="sm:col-span-6">
-          <WritersField value={credits} onChange={setCredits} error={fieldError(mutation.error, 'writers')} />
+          <WritersField required value={credits} onChange={setCredits} error={localErrors.writers ?? fieldError(mutation.error, 'writers')} />
         </div>
         <Select className="sm:col-span-2" label="Key" value={draft.key} onChange={set('key')} error={err('key')}>
           <option value="">Not set</option>
@@ -180,7 +190,14 @@ export function SongFormDialog({
         </Select>
         <TextField className="sm:col-span-2" label="BPM" inputMode="numeric" value={draft.bpm} onChange={set('bpm')} error={err('bpm')} placeholder="120" />
         <TextField className="sm:col-span-2" label="Length" placeholder="3:45" value={draft.duration} onChange={set('duration')} error={err('duration', 'durationSec')} />
-        <TextField className="sm:col-span-2" label="Time signature" placeholder="4/4" value={draft.timeSignature} onChange={set('timeSignature')} error={err('timeSignature')} />
+        <Select className="sm:col-span-2" label="Time signature" value={draft.timeSignature} onChange={set('timeSignature')} error={err('timeSignature')}>
+          <option value="">Not set</option>
+          {timeSignatureOptions(draft.timeSignature).map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </Select>
         <TextField className="sm:col-span-2" label="Capo" inputMode="numeric" placeholder="0" value={draft.capo} onChange={set('capo')} error={err('capo')} />
         <TextField className="sm:col-span-2" label="Tuning" placeholder="Standard" value={draft.tuning} onChange={set('tuning')} error={err('tuning')} maxLength={50} />
         <TextField className="sm:col-span-3" label="Tags" placeholder="opener, high energy" hint="Separate with commas" value={draft.tags} onChange={set('tags')} error={err('tags')} />
@@ -189,6 +206,7 @@ export function SongFormDialog({
         <div className="sm:col-span-6">
           <TextArea
             label="Chart (lyrics & chords)"
+            required
             mono
             rows={8}
             value={draft.chart}

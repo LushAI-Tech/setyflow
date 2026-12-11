@@ -6,19 +6,25 @@ import { Alert, Badge, Button, buttonClasses, Dialog, IconButton, Select, TextFi
 import {
   type Band,
   type BandMember,
+  BAND_THEMES,
+  type BandTheme,
   bandQueryOptions,
+  bandThemeLabel,
   canManageBand,
   useAddBandMember,
   useDeleteBand,
   useRemoveBandMember,
-  useRenameBand,
+  useUpdateBand,
   useUpdateBandMember,
 } from '../api/bands'
 import { PageHeader } from '../components/AppShell'
+import { BandCover } from '../components/BandCover'
 import { EditIcon, PlusIcon, TrashIcon } from '../components/icons'
 import { BackLink, PageError, PageLoading } from '../components/QueryStates'
+import { ThemePicker } from '../components/ThemePicker'
 import { errorMessage, fieldError } from '../lib/errors'
 import { useAuthStore } from '../stores/auth-store'
+import { useConfirm } from '../lib/use-confirm'
 
 export function BandPage() {
   const { bandId = '' } = useParams()
@@ -28,6 +34,7 @@ export function BandPage() {
   const [renaming, setRenaming] = useState(false)
   const remove = useRemoveBandMember(bandId)
   const deleteBand = useDeleteBand(bandId)
+  const confirm = useConfirm()
   const navigate = useNavigate()
 
   if (band.isPending) return <PageLoading />
@@ -37,22 +44,24 @@ export function BandPage() {
 
   return (
     <>
-      <BackLink to="/bands">Bands</BackLink>
+      <BackLink to="/my-bands">My Bands</BackLink>
       <PageHeader
         eyebrow="Band"
         title={b.name}
-        description={`${b.members.length} ${b.members.length === 1 ? 'member' : 'members'} · you’re ${b.myRole === 'member' ? 'a member' : `the ${b.myRole}`}`}
+        description={`${bandThemeLabel(b.theme)} · ${b.members.length} ${b.members.length === 1 ? 'member' : 'members'} · you’re ${b.myRole === 'member' ? 'a member' : `the ${b.myRole}`}`}
         actions={
           <>
-            <Link to={`/songs?band=${b.id}`} className={buttonClasses({ variant: 'outline' })}>Songs</Link>
+            <Link to={`/my-songs?band=${b.id}`} className={buttonClasses({ variant: 'outline' })}>Songs</Link>
             {manager && (
               <Button variant="outline" icon={<EditIcon />} onClick={() => setRenaming(true)}>
-                Rename
+                Edit
               </Button>
             )}
           </>
         }
       />
+
+      <BandCover band={b} editable={manager} />
 
       {(remove.error || deleteBand.error) && <Alert className="mb-6">{errorMessage(remove.error ?? deleteBand.error)}</Alert>}
 
@@ -67,11 +76,15 @@ export function BandPage() {
         </div>
         <ul className="divide-y divide-white/10">
           {b.members.map((m) => (
-            <MemberRow key={m.userId} band={b} member={m} isMe={m.userId === me?.id} onRemove={() => {
+            <MemberRow key={m.userId} band={b} member={m} isMe={m.userId === me?.id} onRemove={async () => {
               const self = m.userId === me?.id
-              const question = self ? `Leave ${b.name}? You’ll lose access to its songs and setlists.` : `Remove ${m.displayName} from ${b.name}?`
-              if (confirm(question)) {
-                remove.mutate({ userId: m.userId, self }, { onSuccess: () => self && navigate('/bands', { replace: true }) })
+              const ok = await confirm(
+                self
+                  ? { title: `Leave ${b.name}?`, description: 'You’ll lose access to its songs and setlists.', confirmLabel: 'Leave band' }
+                  : { title: `Remove ${m.displayName} from ${b.name}?`, description: 'They’ll lose access to its songs and setlists.', confirmLabel: 'Remove member' },
+              )
+              if (ok) {
+                remove.mutate({ userId: m.userId, self }, { onSuccess: () => self && navigate('/my-bands', { replace: true }) })
               }
             }} />
           ))}
@@ -87,9 +100,16 @@ export function BandPage() {
             className="mt-4"
             icon={<TrashIcon />}
             disabled={deleteBand.isPending}
-            onClick={() => {
-              if (prompt(`Type the band’s name to delete it: ${b.name}`) === b.name) {
-                deleteBand.mutate(undefined, { onSuccess: () => navigate('/bands', { replace: true }) })
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: `Delete ${b.name}?`,
+                  description: 'This deletes the band with all its songs and setlists, for everyone. It can’t be undone.',
+                  confirmLabel: 'Delete band',
+                  requireText: b.name,
+                })
+              ) {
+                deleteBand.mutate(undefined, { onSuccess: () => navigate('/my-bands', { replace: true }) })
               }
             }}
           >
@@ -99,7 +119,7 @@ export function BandPage() {
       )}
 
       {adding && <AddMemberDialog band={b} onClose={() => setAdding(false)} />}
-      {renaming && <RenameBandDialog band={b} onClose={() => setRenaming(false)} />}
+      {renaming && <EditBandDialog band={b} onClose={() => setRenaming(false)} />}
     </>
   )
 }
@@ -183,14 +203,16 @@ function AddMemberDialog({ band, onClose }: { band: Band; onClose: () => void })
   )
 }
 
-function RenameBandDialog({ band, onClose }: { band: Band; onClose: () => void }) {
+/** Owner/admin: the band's name and theme. */
+function EditBandDialog({ band, onClose }: { band: Band; onClose: () => void }) {
   const [name, setName] = useState(band.name)
-  const rename = useRenameBand(band.id)
+  const [theme, setTheme] = useState<BandTheme>(band.theme)
+  const rename = useUpdateBand(band.id)
   return (
     <Dialog
       open
       onClose={onClose}
-      title="Rename band"
+      title="Edit band"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -198,9 +220,10 @@ function RenameBandDialog({ band, onClose }: { band: Band; onClose: () => void }
         </>
       }
     >
-      <form id="rename-form" onSubmit={(e) => { e.preventDefault(); rename.mutate({ name: name.trim() }, { onSuccess: onClose }) }}>
+      <form id="rename-form" className="space-y-5" onSubmit={(e) => { e.preventDefault(); rename.mutate({ name: name.trim(), theme }, { onSuccess: onClose }) }}>
         <TextField label="Band name" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={100}
-          error={fieldError(rename.error, 'name') ?? (rename.error ? errorMessage(rename.error) : undefined)} />
+          error={fieldError(rename.error, 'name') ?? (rename.error && !fieldError(rename.error, 'theme') ? errorMessage(rename.error) : undefined)} />
+        <ThemePicker options={BAND_THEMES} value={theme} onChange={setTheme} hint="What the band plays. Pick Any if it covers several themes." error={fieldError(rename.error, 'theme')} />
       </form>
     </Dialog>
   )

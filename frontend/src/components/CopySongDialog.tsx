@@ -35,7 +35,7 @@ export function CopySongDialog({ song, onClose }: { song: Song; onClose: () => v
   function submit(e: FormEvent) {
     e.preventDefault()
     if (target === undefined) return
-    copy.mutate({ id: song.id, bandId: target }, { onSuccess: (created) => navigate(`/songs/${created.id}`) })
+    copy.mutate({ id: song.id, bandId: target }, { onSuccess: (created) => navigate(`/my-songs/${created.id}`) })
   }
 
   const noTarget = !bands.isPending && target === undefined
@@ -60,7 +60,7 @@ export function CopySongDialog({ song, onClose }: { song: Song; onClose: () => v
     >
       {noTarget ? (
         <p className="text-white/75">
-          This song is in your only library. <Link to="/bands" className="text-violet hover:underline">Create or join a band</Link>{' '}
+          This song is in your only library. <Link to="/my-bands" className="text-violet hover:underline">Create or join a band</Link>{' '}
           to copy songs into it.
         </p>
       ) : (

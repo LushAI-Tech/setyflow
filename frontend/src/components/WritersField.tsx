@@ -1,7 +1,8 @@
-import { useDeferredValue, useId, useState } from 'react'
+import { useId, useState } from 'react'
+import { useDebouncedValue } from '../lib/use-debounced-value'
 import type { KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { fieldClasses, IconButton } from '@setlist/design-system'
+import { fieldClasses, IconButton, RequiredMark } from '@setlist/design-system'
 import { WRITER_ROLE_LABEL, type WriterRole, writersSearchQueryOptions } from '../api/writers'
 import { XIcon } from './icons'
 
@@ -22,16 +23,19 @@ export function WritersField({
   value,
   onChange,
   error,
+  required = false,
 }: {
   value: CreditDraft[]
   onChange: (credits: CreditDraft[]) => void
   error?: string
+  /** At least one writer: marks the label; the form checks it on save. */
+  required?: boolean
 }) {
   const id = useId()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const q = useDeferredValue(text.trim())
+  const q = useDebouncedValue(text.trim())
   const results = useQuery({ ...writersSearchQueryOptions(q), enabled: open && q.length > 0 })
 
   const taken = (name: string, writerId: string | null) =>
@@ -79,6 +83,7 @@ export function WritersField({
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-sm font-medium text-white/90">
         Authors / composers
+        {required && <RequiredMark />}
       </label>
 
       {value.length > 0 && (
@@ -116,6 +121,7 @@ export function WritersField({
           aria-autocomplete="list"
           aria-activedescendant={showList ? `${listId}-${active}` : undefined}
           aria-invalid={error ? true : undefined}
+          aria-required={required && value.length === 0 ? true : undefined}
           autoComplete="off"
           placeholder={value.length ? 'Add another writer' : 'Search or add a writer'}
           value={text}

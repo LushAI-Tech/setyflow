@@ -10,6 +10,7 @@ import {
   tuning,
   uuid,
 } from '../common/validation.js';
+import { songThemes } from '../db/schema.js';
 import { creditsSchema } from '../writers/writers.schemas.js';
 
 const fields = {
@@ -21,6 +22,8 @@ const fields = {
   durationSec,
   capo,
   tuning,
+  /** What the song is about. */
+  theme: z.enum(songThemes, 'Pick one of the listed themes'),
   /** Lyrics and chords in ChordPro. */
   chart: z.string().max(100_000, 'Chart is too long'),
   referenceUrl: z
@@ -44,6 +47,7 @@ export const createSongSchema = z.object({
   durationSec: fields.durationSec.optional(),
   capo: fields.capo.optional(),
   tuning: fields.tuning.optional(),
+  theme: fields.theme.optional(),
   chart: fields.chart.optional(),
   referenceUrl: fields.referenceUrl.optional(),
   tags: fields.tags.optional(),
@@ -63,6 +67,7 @@ export const updateSongSchema = z.object({
   durationSec: clearable(fields.durationSec),
   capo: clearable(fields.capo),
   tuning: clearable(fields.tuning),
+  theme: clearable(fields.theme),
   chart: clearable(fields.chart),
   referenceUrl: clearable(fields.referenceUrl),
   tags: fields.tags.optional(),
@@ -73,15 +78,26 @@ export const updateSongSchema = z.object({
 });
 export type UpdateSongDto = z.infer<typeof updateSongSchema>;
 
-export const listSongsQuerySchema = z.object({
-  /** Omit for your personal library. */
-  bandId: uuid.optional(),
-  /** Matches title, artist or a writer's name, case-insensitive. */
-  q: z.string().trim().max(100).optional(),
-  archived: z.enum(['active', 'archived', 'all']).default('active'),
-  /** Only songs credited to this writer. */
-  writerId: uuid.optional(),
-});
+export const listSongsQuerySchema = z
+  .object({
+    /** Omit for your personal library. */
+    bandId: uuid.optional(),
+    /** `all`: your personal library and every band you're in, together. */
+    library: z.literal('all').optional(),
+    /** Matches title, artist or a writer's name, case-insensitive. */
+    q: z.string().trim().max(100).optional(),
+    archived: z.enum(['active', 'archived', 'all']).default('active'),
+    /** Only songs credited to this writer. */
+    writerId: uuid.optional(),
+    /** Page size. Omit for every matching song. */
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    /** Songs to skip (with `limit`), in title order. */
+    offset: z.coerce.number().int().min(0).max(100_000).default(0),
+  })
+  .refine((query) => !(query.bandId && query.library), {
+    message: 'Give either a band or library=all, not both',
+    path: ['library'],
+  });
 export type ListSongsQuery = z.infer<typeof listSongsQuerySchema>;
 
 /** Target library for a copy: a band you're in, or omitted / null for your personal library. */

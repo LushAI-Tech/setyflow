@@ -7,12 +7,14 @@ import {
   useCreateCatalogSong,
   useUpdateCatalogSong,
 } from '../api/catalog'
+import type { SongTheme } from '../api/songs'
 import { ApiError } from '../lib/api'
 import { fieldError, formError } from '../lib/errors'
-import { ALL_KEYS, formatDuration, parseDuration } from '../lib/music'
+import { ALL_KEYS, formatDuration, parseDuration, timeSignatureOptions } from '../lib/music'
 import { type CreditDraft, WritersField } from './WritersField'
+import { ThemePicker } from './ThemePicker'
 
-type Draft = Record<'title' | 'originalArtist' | 'year' | 'key' | 'bpm' | 'timeSignature' | 'duration' | 'referenceUrl' | 'chart', string>
+type Draft = Record<'title' | 'originalArtist' | 'year' | 'key' | 'bpm' | 'timeSignature' | 'theme' | 'duration' | 'referenceUrl' | 'chart', string>
 
 const toDraft = (song?: AdminCatalogSong): Draft => ({
   title: song?.title ?? '',
@@ -21,12 +23,13 @@ const toDraft = (song?: AdminCatalogSong): Draft => ({
   key: song?.key ?? '',
   bpm: song?.bpm?.toString() ?? '',
   timeSignature: song?.timeSignature ?? '',
+  theme: song?.theme ?? '',
   duration: song?.durationSec != null ? formatDuration(song.durationSec) : '',
   referenceUrl: song?.referenceUrl ?? '',
   chart: song?.chart ?? '',
 })
 
-const SHOWN_FIELDS = ['title', 'originalArtist', 'year', 'key', 'bpm', 'timeSignature', 'durationSec', 'referenceUrl', 'chart', 'writers']
+const SHOWN_FIELDS = ['title', 'originalArtist', 'year', 'key', 'bpm', 'timeSignature', 'theme', 'durationSec', 'referenceUrl', 'chart', 'writers']
 
 /**
  * Admin: add a catalog song (published at once) or edit `song`. For a draft,
@@ -34,7 +37,7 @@ const SHOWN_FIELDS = ['title', 'originalArtist', 'year', 'key', 'bpm', 'timeSign
  */
 export function CatalogSongFormDialog({ song, onClose }: { song?: AdminCatalogSong; onClose: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(song))
-  const [publicDomain, setPublicDomain] = useState(song?.publicDomain ?? false)
+  const [publicDomain, setPublicDomain] = useState(song?.publicDomain ?? true)
   const [credits, setCredits] = useState<CreditDraft[]>(() => song?.writers.map((w) => ({ id: w.id, name: w.name, role: w.role })) ?? [])
   const [localErrors, setLocalErrors] = useState<Partial<Record<keyof Draft, string>>>({})
   const create = useCreateCatalogSong()
@@ -55,6 +58,7 @@ export function CatalogSongFormDialog({ song, onClose }: { song?: AdminCatalogSo
     const durationSec = parseDuration(draft.duration)
     if (durationSec === undefined) errors.duration = 'Use minutes:seconds, e.g. 3:45'
     if (!draft.title.trim()) errors.title = 'Give the song a title'
+    if (!draft.theme) errors.theme = 'Pick a theme'
     const input: CatalogSongInput = {
       title: draft.title.trim(),
       originalArtist: draft.originalArtist.trim() || null,
@@ -62,6 +66,7 @@ export function CatalogSongFormDialog({ song, onClose }: { song?: AdminCatalogSo
       key: draft.key || null,
       bpm: int('bpm', 'BPM'),
       timeSignature: draft.timeSignature.trim() || null,
+      theme: (draft.theme as SongTheme) || null,
       durationSec: durationSec ?? null,
       referenceUrl: draft.referenceUrl.trim() || null,
       publicDomain,
@@ -149,6 +154,7 @@ export function CatalogSongFormDialog({ song, onClose }: { song?: AdminCatalogSo
           error={err('originalArtist')}
           maxLength={200}
         />
+        <ThemePicker className="sm:col-span-6" value={draft.theme} onChange={(theme) => set('theme')({ target: { value: theme } })} error={err('theme')} />
         <div className="sm:col-span-6">
           <WritersField value={credits} onChange={setCredits} error={fieldError(mutation.error, 'writers')} />
         </div>
@@ -162,7 +168,14 @@ export function CatalogSongFormDialog({ song, onClose }: { song?: AdminCatalogSo
         </Select>
         <TextField className="sm:col-span-2" label="BPM" inputMode="numeric" placeholder="120" value={draft.bpm} onChange={set('bpm')} error={err('bpm')} />
         <TextField className="sm:col-span-2" label="Length" placeholder="3:45" value={draft.duration} onChange={set('duration')} error={err('duration', 'durationSec')} />
-        <TextField className="sm:col-span-2" label="Time signature" placeholder="4/4" value={draft.timeSignature} onChange={set('timeSignature')} error={err('timeSignature')} />
+        <Select className="sm:col-span-2" label="Time signature" value={draft.timeSignature} onChange={set('timeSignature')} error={err('timeSignature')}>
+          <option value="">Not set</option>
+          {timeSignatureOptions(draft.timeSignature).map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </Select>
         <TextField className="sm:col-span-4" label="Reference link" type="url" placeholder="https://…" value={draft.referenceUrl} onChange={set('referenceUrl')} error={err('referenceUrl')} />
         <div className="sm:col-span-6">
           <Checkbox label="Public domain (allows lyrics and chords)" checked={publicDomain} onChange={(e) => setPublicDomain(e.target.checked)} />

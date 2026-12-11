@@ -10,8 +10,10 @@ import {
   Post,
   Put,
   Query,
+  Sse,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { SkipThrottle } from '@nestjs/throttler';
 import { uuid } from '../common/validation.js';
 import '../auth/auth.types.js';
 import {
@@ -25,8 +27,12 @@ import {
   duplicateSetlistSchema,
   type LibrarySearchQuery,
   librarySearchSchema,
+  type LivePositionDto,
+  livePositionSchema,
   type ReorderItemsDto,
   reorderItemsSchema,
+  type StartLiveSyncDto,
+  startLiveSyncSchema,
   type UpdateItemDto,
   updateItemSchema,
   type UpdateSetlistDto,
@@ -34,6 +40,7 @@ import {
   type UpdateShareDto,
   updateShareSchema,
 } from './setlists.schemas.js';
+import { LiveSyncService } from './live-sync.service.js';
 import { SetlistsService } from './setlists.service.js';
 
 /**
@@ -42,7 +49,10 @@ import { SetlistsService } from './setlists.service.js';
  */
 @Controller('setlists')
 export class SetlistsController {
-  constructor(private readonly setlists: SetlistsService) {}
+  constructor(
+    private readonly setlists: SetlistsService,
+    private readonly liveSync: LiveSyncService,
+  ) {}
 
   /* ---- setlists ---- */
 
@@ -125,6 +135,68 @@ export class SetlistsController {
     @Body({ schema: reorderItemsSchema }) body: ReorderItemsDto,
   ) {
     return this.setlists.reorder(setlistId, userId, body);
+  }
+
+  /* ---- live: sync to conductor ---- */
+
+  /** Viewer. Whether sync is on, who conducts and where they are. */
+  @Get(':setlistId/live/sync')
+  getLiveSync(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    return this.liveSync.get(setlistId, userId);
+  }
+
+  /** Owner. Turn sync on (you conduct), or hand conducting to an editor. */
+  @Put(':setlistId/live/sync')
+  startLiveSync(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+    @Body({ schema: startLiveSyncSchema }) body: StartLiveSyncDto,
+  ) {
+    return this.liveSync.start(setlistId, userId, body);
+  }
+
+  /** Owner. Turn sync off. */
+  @Delete(':setlistId/live/sync')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async stopLiveSync(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    await this.liveSync.stop(setlistId, userId);
+  }
+
+  /** The conductor. Move everyone to an item. */
+  @Put(':setlistId/live/sync/position')
+  // A conductor taps through songs quickly.
+  @SkipThrottle()
+  setLivePosition(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+    @Body({ schema: livePositionSchema }) body: LivePositionDto,
+  ) {
+    return this.liveSync.setPosition(setlistId, userId, body.itemId);
+  }
+
+  /** Owner. Who conducting can be handed to. */
+  @Get(':setlistId/live/sync/conductors')
+  liveConductors(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    return this.liveSync.conductors(setlistId, userId);
+  }
+
+  /** Viewer. Sync changes as Server-Sent Events (`sync` events, and `ping`s). */
+  @Sse(':setlistId/live/sync/events')
+  @SkipThrottle()
+  liveSyncEvents(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    return this.liveSync.events(setlistId, userId);
   }
 
   @Post(':setlistId/live/reset')

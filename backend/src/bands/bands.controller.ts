@@ -8,9 +8,17 @@ import {
   Param,
   Patch,
   Post,
+  Put,
+  UploadedFile,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import type { StoredUpload } from '@nestjs/storage';
 import { uuid } from '../common/validation.js';
+import {
+  MAX_COVER_BYTES,
+  MediaService,
+  UploadImage,
+} from '../media/media.service.js';
 import '../auth/auth.types.js';
 import {
   type AddMemberDto,
@@ -26,7 +34,10 @@ import { BandsService } from './bands.service.js';
 
 @Controller('bands')
 export class BandsController {
-  constructor(private readonly bands: BandsService) {}
+  constructor(
+    private readonly bands: BandsService,
+    private readonly media: MediaService,
+  ) {}
 
   @Get()
   list(@CurrentUser('id') userId: string) {
@@ -50,12 +61,51 @@ export class BandsController {
   }
 
   @Patch(':bandId')
-  rename(
+  update(
     @CurrentUser('id') userId: string,
     @Param('bandId', { schema: uuid }) bandId: string,
     @Body({ schema: updateBandSchema }) body: UpdateBandDto,
   ) {
-    return this.bands.rename(bandId, userId, body);
+    return this.bands.update(bandId, userId, body);
+  }
+
+  /**
+   * Uploads the band's cover image (owner/admin): multipart, the file in the
+   * `image` field, up to 500 KB (the app sends a 16:9 JPEG compressed to fit).
+   * Replaces and deletes any previous one.
+   */
+  @Put(':bandId/cover')
+  @UploadImage('band-covers', { maxBytes: MAX_COVER_BYTES })
+  async setCover(
+    @CurrentUser('id') userId: string,
+    @Param('bandId', { schema: uuid }) bandId: string,
+    @UploadedFile() upload: StoredUpload | undefined,
+  ) {
+    const file = this.media.requireUpload(upload);
+    // Not allowed (or no such band): the stored file is deleted again.
+    const { band, previousKey } = await this.media.saveOrDiscard(file, () =>
+      this.bands.setCover(bandId, userId, {
+        key: file.key,
+        url: this.media.urlFor(file.key),
+      }),
+    );
+    await this.media.remove(previousKey);
+    return band;
+  }
+
+  /** Removes the band's cover image (owner/admin). */
+  @Delete(':bandId/cover')
+  async removeCover(
+    @CurrentUser('id') userId: string,
+    @Param('bandId', { schema: uuid }) bandId: string,
+  ) {
+    const { band, previousKey } = await this.bands.setCover(
+      bandId,
+      userId,
+      null,
+    );
+    await this.media.remove(previousKey);
+    return band;
   }
 
   @Delete(':bandId')
@@ -64,7 +114,7 @@ export class BandsController {
     @CurrentUser('id') userId: string,
     @Param('bandId', { schema: uuid }) bandId: string,
   ) {
-    await this.bands.remove(bandId, userId);
+    await this.media.remove(await this.bands.remove(bandId, userId));
   }
 
   @Post(':bandId/members')

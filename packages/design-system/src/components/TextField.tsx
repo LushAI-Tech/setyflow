@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { fieldClasses, labelClasses, messageClasses } from "./fieldStyles";
+import { RequiredMark } from "./RequiredMark";
 
 export type TextFieldProps = {
   label: string;
@@ -34,6 +35,7 @@ export function TextField({
       <div className="flex items-center justify-between">
         <label htmlFor={inputId} className={labelClasses}>
           {label}
+          {inputProps.required && <RequiredMark />}
         </label>
         {labelAction}
       </div>

@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "105ab27f-b7fa-4879-b82d-a01353751276",
+  "prevIds": [
+    "1388d168-4b64-47e2-8a0d-1e3f5d01afe3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "song_theme"
+      ],
+      "writes": [
+        "s|enum|public.song_theme",
+        "n|enum|public.song_theme",
+        "e|enum|public.song_theme",
+        "n|type|public.song_theme"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "songs",
+        "theme"
+      ],
+      "writes": [
+        "s|col|public.songs.theme",
+        "n|col|public.songs.theme",
+        "e|col|public.songs.theme"
+      ],
+      "reads": [
+        "n|tbl|public.songs",
+        "n|sch|public",
+        "n|enum|public.song_theme"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "song_theme",
+        "values": [
+          "christian",
+          "love",
+          "patriot",
+          "folk"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "songs",
+        "name": "theme",
+        "type": "song_theme",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

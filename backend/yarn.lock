@@ -383,6 +383,11 @@
     jsonc-parser "3.3.1"
     pluralize "8.0.0"
 
+"@nestjs/storage@^1.0.0":
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/@nestjs/storage/-/storage-1.0.0.tgz#fb03491a3698968778794fd7b7fdff194cefb7ac"
+  integrity sha512-eNJwXh++0FiDKW2ee/Xz3EOd4on05URXeLywIfW5LgOltLqkhl2VXoUKhGiPt7R+BiSqQW8q59OEhwTtkF6RlA==
+
 "@nestjs/testing@^12.0.1":
   version "12.6.3"
   resolved "https://registry.yarnpkg.com/@nestjs/testing/-/testing-12.6.3.tgz#3d0abdfc6766d1378a8b422db6ed2f38e5b412fa"

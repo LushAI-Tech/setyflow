@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
-import { songKeys, type Song } from './songs'
+import { songKeys, type Song, type SongTheme } from './songs'
 import type { CreditInput, SongCredit } from './writers'
 
 /** A published catalog song, as every user sees it. */
@@ -12,6 +12,7 @@ export interface CatalogSong {
   key: string | null
   bpm: number | null
   timeSignature: string | null
+  theme: SongTheme | null
   durationSec: number | null
   referenceUrl: string | null
   publicDomain: boolean
@@ -53,6 +54,7 @@ export interface CatalogSongInput {
   key: string | null
   bpm: number | null
   timeSignature: string | null
+  theme: SongTheme | null
   durationSec: number | null
   referenceUrl: string | null
   publicDomain: boolean
@@ -62,7 +64,7 @@ export interface CatalogSongInput {
 
 export const catalogKeys = {
   all: ['catalog'] as const,
-  search: (q: string) => [...catalogKeys.all, 'search', q] as const,
+  search: (q: string, theme?: SongTheme) => [...catalogKeys.all, 'search', q, theme ?? 'all'] as const,
   admin: ['admin', 'catalog'] as const,
   adminList: (status: CatalogStatus, q: string) => [...catalogKeys.admin, 'list', status, q] as const,
   summary: () => [...catalogKeys.admin, 'summary'] as const,
@@ -70,10 +72,17 @@ export const catalogKeys = {
 }
 
 /** Published catalog songs matching title, artist or writer. */
-export const catalogSearchQueryOptions = (q: string) =>
+/** Published catalog songs matching `q`, only of `theme` when given. */
+export const catalogSearchQueryOptions = (q: string, theme?: SongTheme) =>
   queryOptions({
-    queryKey: catalogKeys.search(q),
-    queryFn: () => api<CatalogSong[]>(`/catalog${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    queryKey: catalogKeys.search(q, theme),
+    queryFn: () => {
+      const params = new URLSearchParams()
+      if (q) params.set('q', q)
+      if (theme) params.set('theme', theme)
+      const query = params.toString()
+      return api<CatalogSong[]>(`/catalog${query ? `?${query}` : ''}`)
+    },
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   })

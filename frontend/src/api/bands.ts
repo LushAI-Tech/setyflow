@@ -1,11 +1,24 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import { SONG_THEMES, type SongTheme } from './songs'
 
 export type BandRole = 'owner' | 'admin' | 'member'
+
+/** What a band plays: a song theme, or `any` for a band that covers several. */
+export type BandTheme = SongTheme | 'any'
+
+/** Every song theme, then "Any", so new song themes show up for bands too. */
+export const BAND_THEMES: { value: BandTheme; label: string }[] = [...SONG_THEMES, { value: 'any', label: 'Any' }]
+
+/** "Folk", or "Any theme" so it reads on its own. */
+export const bandThemeLabel = (theme: BandTheme) =>
+  theme === 'any' ? 'Any theme' : (BAND_THEMES.find((t) => t.value === theme)?.label ?? theme)
 
 export interface BandSummary {
   id: string
   name: string
+  theme: BandTheme
+  coverImageUrl: string | null
   createdAt: string
   updatedAt: string
   myRole: BandRole
@@ -24,6 +37,8 @@ export interface BandMember {
 export interface Band {
   id: string
   name: string
+  theme: BandTheme
+  coverImageUrl: string | null
   createdBy: string | null
   createdAt: string
   updatedAt: string
@@ -65,13 +80,25 @@ function useBandWrite<TInput>(fn: (input: TInput) => Promise<Band>) {
 export function useCreateBand() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { name: string }) => api<BandSummary>('/bands', { method: 'POST', body: input }),
+    mutationFn: (input: { name: string; theme: BandTheme }) => api<BandSummary>('/bands', { method: 'POST', body: input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bandKeys.list() }),
   })
 }
 
-export const useRenameBand = (bandId: string) =>
-  useBandWrite((input: { name: string }) => api<Band>(`/bands/${bandId}`, { method: 'PATCH', body: input }))
+/** Renames the band or changes its theme (omit a field to keep it). */
+export const useUpdateBand = (bandId: string) =>
+  useBandWrite((input: { name?: string; theme?: BandTheme }) => api<Band>(`/bands/${bandId}`, { method: 'PATCH', body: input }))
+
+/** Uploads a cover image (owner/admin). Send it prepared: a 16:9 JPEG of at most 500 KB. */
+export const useSetBandCover = (bandId: string) =>
+  useBandWrite((image: Blob) => {
+    const form = new FormData()
+    form.append('image', image, 'cover.jpg')
+    return api<Band>(`/bands/${bandId}/cover`, { method: 'PUT', body: form })
+  })
+
+export const useRemoveBandCover = (bandId: string) =>
+  useBandWrite(() => api<Band>(`/bands/${bandId}/cover`, { method: 'DELETE' }))
 
 export const useAddBandMember = (bandId: string) =>
   useBandWrite((input: { email: string; role: 'admin' | 'member' }) =>

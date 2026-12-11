@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Alert, Button, Dialog, Select, TextArea, TextField } from '@setlist/design-system'
 import { type Setlist, type SetlistStatus, useUpdateSetlist } from '../../api/setlists'
 import { fieldError, formError } from '../../lib/errors'
+import { datePassed } from '../../lib/setlist-format'
 
 export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; onClose: () => void }) {
   const [name, setName] = useState(setlist.name)
@@ -10,6 +11,9 @@ export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; o
   const [venue, setVenue] = useState(setlist.venue ?? '')
   const [target, setTarget] = useState(setlist.targetDurationSec != null ? String(Math.round(setlist.targetDurationSec / 60)) : '')
   const [status, setStatus] = useState<SetlistStatus>(setlist.status)
+  // Sent only when changed: a past date shows Performed without it being marked so,
+  // and moving that date ahead should bring back what it was marked.
+  const [statusChanged, setStatusChanged] = useState(false)
   const [notes, setNotes] = useState(setlist.notes ?? '')
   const [targetError, setTargetError] = useState<string>()
   const update = useUpdateSetlist(setlist.id)
@@ -27,13 +31,14 @@ export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; o
         eventDate: eventDate || null,
         venue: venue.trim() || null,
         targetDurationSec: minutes === null ? null : minutes * 60,
-        status,
+        ...(statusChanged && !passed && { status }),
         notes: notes.trim() || null,
       },
       { onSuccess: onClose },
     )
   }
 
+  const passed = datePassed(eventDate)
   const top = formError(update.error, ['name', 'eventDate', 'venue', 'targetDurationSec', 'notes'])
   return (
     <Dialog
@@ -55,7 +60,16 @@ export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; o
         <TextField label="Date" type="date" className="[color-scheme:dark]" value={eventDate} onChange={(e) => setEventDate(e.target.value)} error={fieldError(update.error, 'eventDate')} />
         <TextField label="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} error={fieldError(update.error, 'venue')} maxLength={200} />
         <TextField label="Target length (minutes)" inputMode="numeric" placeholder="90" value={target} onChange={(e) => setTarget(e.target.value)} error={targetError ?? fieldError(update.error, 'targetDurationSec')} />
-        <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value as SetlistStatus)}>
+        <Select
+          label="Status"
+          value={passed ? 'performed' : status}
+          disabled={passed}
+          hint={passed ? 'The date has passed, so it counts as performed.' : undefined}
+          onChange={(e) => {
+            setStatus(e.target.value as SetlistStatus)
+            setStatusChanged(true)
+          }}
+        >
           <option value="draft">Draft</option>
           <option value="ready">Ready</option>
           <option value="performed">Performed</option>

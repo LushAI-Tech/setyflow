@@ -1,17 +1,34 @@
-import { useDeferredValue, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, fieldClasses } from '@setlist/design-system'
-import { type ArchivedFilter, songsQueryOptions } from '../api/songs'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Alert, Badge, Button, fieldClasses, IconButton } from '@setlist/design-system'
+import { bandsQueryOptions } from '../api/bands'
+import {
+  ALL_LIBRARIES,
+  type ArchivedFilter,
+  SONG_PAGE_SIZE,
+  type Song,
+  songsPagesQueryOptions,
+  songThemeLabel,
+  useCopySong,
+  useDeleteSong,
+  useUpdateSong,
+} from '../api/songs'
 import { PageHeader } from '../components/AppShell'
-import { MusicIcon, PlusIcon, SearchIcon } from '../components/icons'
-import { LibraryPicker } from '../components/LibraryPicker'
+import { ArchiveIcon, CopyIcon, EditIcon, GripIcon, MusicIcon, PlusIcon, SearchIcon, TrashIcon, UndoIcon } from '../components/icons'
+import { CopySongDialog } from '../components/CopySongDialog'
+import { ApiError } from '../lib/api'
+import { errorMessage } from '../lib/errors'
+import { useDebouncedValue } from '../lib/use-debounced-value'
+import { LibraryTiles } from '../components/LibraryTiles'
 import { EmptyState, PageError } from '../components/QueryStates'
 import { SongFormDialog } from '../components/SongFormDialog'
 import { CatalogDialog } from '../components/CatalogDialog'
 import { formatDuration } from '../lib/music'
 import { writerNames } from '../api/writers'
 import { XIcon } from '../components/icons'
+import { WriterAvatar } from '../components/WriterAvatar'
+import { useConfirm } from '../lib/use-confirm'
 
 const FILTERS: { value: ArchivedFilter; label: string }[] = [
   { value: 'active', label: 'Active' },
@@ -19,22 +36,41 @@ const FILTERS: { value: ArchivedFilter; label: string }[] = [
   { value: 'all', label: 'All' },
 ]
 
-/** A song library (personal or a band's): search, filter, add. `?band=<id>` picks the band. */
+/**
+ * The user's songs: every library at once (the default), or one picked with
+ * `?band=personal` / `?band=<id>`. Search, filter, add.
+ */
 export function SongsPage() {
   const [params, setParams] = useSearchParams()
-  const bandId = params.get('band')
+  const bandParam = params.get('band')
+  // `ALL_LIBRARIES`, `null` (personal) or a band id.
+  const library = bandParam === null ? ALL_LIBRARIES : bandParam === 'personal' ? null : bandParam
+  // New and catalog songs go to the library being shown; from "All songs", to the personal one.
+  const targetBandId = library === ALL_LIBRARIES ? null : library
   const archived = (params.get('show') as ArchivedFilter | null) ?? 'active'
   const writerId = params.get('writer')
   const [search, setSearch] = useState('')
-  const q = useDeferredValue(search.trim())
+  const q = useDebouncedValue(search.trim())
   const [creating, setCreating] = useState(false)
   const [browsing, setBrowsing] = useState(false)
   const navigate = useNavigate()
+  const bands = useQuery(bandsQueryOptions)
 
-  const songs = useQuery(songsQueryOptions({ bandId, q, archived, writerId }))
+  // A page at a time; more load as the end of the list scrolls into view.
+  const songs = useInfiniteQuery(songsPagesQueryOptions({ bandId: library, q, archived, writerId }))
+  const list = songs.data?.pages.flat()
+  // In "All songs", say which library each song is in.
+  const libraryOf = (song: Song) =>
+    library !== ALL_LIBRARIES ? undefined : song.bandId ? (bands.data?.find((b) => b.id === song.bandId)?.name ?? 'Band') : 'Personal'
   const writerName = writerId
-    ? songs.data?.flatMap((song) => song.writers).find((w) => w.id === writerId)?.name
+    ? list?.flatMap((song) => song.writers).find((w) => w.id === writerId)?.name
     : undefined
+
+  // Drag a song onto a library tile to copy it there.
+  const [dragging, setDragging] = useState<Song | null>(null)
+  const copy = useCopySong()
+  const [copied, setCopied] = useState<{ song: Song; from: string } | null>(null)
+  const copiedTo = copied ? (copied.song.bandId ? (bands.data?.find((b) => b.id === copied.song.bandId)?.name ?? 'the band') : 'Personal') : ''
 
   const setParam = (name: string, value: string | null) =>
     setParams(
@@ -49,7 +85,7 @@ export function SongsPage() {
   return (
     <>
       <PageHeader
-        title="Songs"
+        title="My Songs"
         description="Your repertoire: each song’s key, tempo, length and chart, ready to drop into any setlist."
         actions={
           <>
@@ -75,8 +111,38 @@ export function SongsPage() {
         </div>
       )}
 
+      <LibraryTiles
+        value={library}
+        onChange={(id) => setParam('band', id === ALL_LIBRARIES ? null : (id ?? 'personal'))}
+        dragging={dragging}
+        onDropSong={(song, bandId) => {
+          setDragging(null)
+          copy.mutate({ id: song.id, bandId }, { onSuccess: (created) => setCopied({ song: created, from: song.title }) })
+        }}
+      />
+      {(copy.isPending || copy.error || copied) && (
+        <div role="status" className="mb-4">
+          {copy.isPending ? (
+            <p className="text-sm text-white/60">Copying…</p>
+          ) : copy.error ? (
+            <Alert>Couldn’t copy: {errorMessage(copy.error)}</Alert>
+          ) : copied ? (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/75">
+              <span>
+                Copied “{copied.from}” to <strong className="font-medium text-white">{copiedTo}</strong>.
+              </span>
+              <Link to={`/my-songs/${copied.song.id}`} className="text-violet hover:underline">
+                Open the copy
+              </Link>
+              <button type="button" className="text-white/50 hover:text-white" onClick={() => setCopied(null)}>
+                Dismiss
+              </button>
+            </p>
+          ) : null}
+        </div>
+      )}
+
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <LibraryPicker className="sm:w-56" value={bandId} onChange={(id) => setParam('band', id)} />
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-white/50" />
           <input
@@ -106,11 +172,12 @@ export function SongsPage() {
         </div>
       </div>
 
-      {songs.isError ? (
+      {/* A failed later page keeps the songs already shown; LoadMore reports it. */}
+      {songs.isError && !songs.isFetchNextPageError ? (
         <PageError error={songs.error} retry={() => songs.refetch()} notFoundLabel="band" />
       ) : songs.isPending ? (
         <SongListSkeleton />
-      ) : songs.data.length === 0 ? (
+      ) : !list?.length ? (
         q || archived !== 'active' || writerId ? (
           <EmptyState title="No matching songs" description="Try another search or filter." />
         ) : (
@@ -127,37 +194,199 @@ export function SongsPage() {
           />
         )
       ) : (
-        <ul className={['divide-y divide-white/10 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] transition', songs.isPlaceholderData ? 'opacity-60' : ''].join(' ')}>
-          {songs.data.map((song) => (
-            <li key={song.id}>
-              <Link to={`/songs/${song.id}`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-white/5">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-medium">{song.title}</span>
-                    {song.archivedAt && <Badge>Archived</Badge>}
-                    {song.chart && <Badge tone="violet">Chart</Badge>}
-                  </div>
-                  <div className="mt-0.5 truncate text-sm text-white/60">
-                    {[song.artist, writerNames(song.writers), ...song.tags].filter(Boolean).join(' · ') || ' '}
-                  </div>
-                </div>
-                <dl className="hidden shrink-0 grid-cols-3 gap-6 text-right text-sm tabular-nums sm:grid">
-                  <Meta label="Key" value={song.key} />
-                  <Meta label="BPM" value={song.bpm} />
-                  <Meta label="Length" value={song.durationSec != null ? formatDuration(song.durationSec) : null} />
-                </dl>
-                <span className="text-sm text-white/70 tabular-nums sm:hidden">{song.key ?? ''}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className={['divide-y divide-white/10 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] transition', songs.isPlaceholderData ? 'opacity-60' : ''].join(' ')}>
+            {list.map((song) => (
+              <SongRow
+                key={song.id}
+                song={song}
+                libraryName={libraryOf(song)}
+                onDragStart={() => {
+                  setCopied(null)
+                  copy.reset()
+                  setDragging(song)
+                }}
+                onDragEnd={() => setDragging(null)}
+              />
+            ))}
+          </ul>
+          <LoadMore
+            hasMore={songs.hasNextPage}
+            loading={songs.isFetchingNextPage}
+            error={songs.isFetchNextPageError ? songs.error : null}
+            onLoad={() => void songs.fetchNextPage()}
+            shown={list.length}
+          />
+        </>
       )}
 
-      {browsing && <CatalogDialog bandId={bandId} onClose={() => setBrowsing(false)} />}
+      {browsing && <CatalogDialog bandId={targetBandId} checkLibrary={library} onClose={() => setBrowsing(false)} />}
       {creating && (
-        <SongFormDialog bandId={bandId} onClose={() => setCreating(false)} onSaved={(song) => navigate(`/songs/${song.id}`)} />
+        <SongFormDialog bandId={targetBandId} onClose={() => setCreating(false)} onSaved={(song) => navigate(`/my-songs/${song.id}`)} />
       )}
     </>
+  )
+}
+
+/**
+ * A song in the list: opens the song, with edit, copy, archive and delete
+ * beside it. Drag it onto a library tile to copy it there.
+ */
+function SongRow({
+  song,
+  libraryName,
+  onDragStart,
+  onDragEnd,
+}: {
+  song: Song
+  libraryName?: string
+  onDragStart: () => void
+  onDragEnd: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const [dragged, setDragged] = useState(false)
+  const update = useUpdateSong()
+  const remove = useDeleteSong()
+  const confirm = useConfirm()
+  const inUse = remove.error instanceof ApiError && remove.error.status === 409
+  const busy = update.isPending || remove.isPending
+
+  return (
+    <li
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'copy'
+        e.dataTransfer.setData('text/plain', song.title)
+        setDragged(true)
+        onDragStart()
+      }}
+      onDragEnd={() => {
+        setDragged(false)
+        onDragEnd()
+      }}
+      className={['group transition hover:bg-white/5', dragged ? 'opacity-50' : ''].join(' ')}
+    >
+      <div className="flex items-center gap-2 pr-3 sm:gap-4">
+        <span
+          className="hidden cursor-grab pl-2 text-white/25 transition group-hover:text-white/60 active:cursor-grabbing sm:block"
+          title="Drag onto a library to copy"
+          aria-hidden
+        >
+          <GripIcon size={16} />
+        </span>
+        {/* Not draggable itself, so dragging anywhere on the row moves the song, not a link. */}
+        <Link to={`/my-songs/${song.id}`} draggable={false} className="flex min-w-0 flex-1 items-center gap-4 py-4 pl-5 sm:pl-0">
+          <WriterAvatar writers={song.writers} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="truncate font-medium">{song.title}</span>
+              {libraryName && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-xs text-white/65">{libraryName}</span>}
+              {song.theme && <Badge tone="gold">{songThemeLabel(song.theme)}</Badge>}
+              {song.archivedAt && <Badge>Archived</Badge>}
+              {song.chart && <Badge tone="violet">Chart</Badge>}
+            </div>
+            <div className="mt-0.5 truncate text-sm text-white/60">
+              {[song.artist, writerNames(song.writers), ...song.tags].filter(Boolean).join(' · ') || ' '}
+            </div>
+          </div>
+          <dl className="hidden shrink-0 grid-cols-3 gap-6 text-right text-sm tabular-nums md:grid">
+            <Meta label="Key" value={song.key} />
+            <Meta label="BPM" value={song.bpm} />
+            <Meta label="Length" value={song.durationSec != null ? formatDuration(song.durationSec) : null} />
+          </dl>
+          <span className="text-sm text-white/70 tabular-nums md:hidden">{song.key ?? ''}</span>
+        </Link>
+        <div className="flex shrink-0 items-center" role="group" aria-label={`${song.title} actions`}>
+          <IconButton size="sm" label={`Edit ${song.title}`} onClick={() => setEditing(true)}>
+            <EditIcon size={16} />
+          </IconButton>
+          <IconButton size="sm" label={`Copy ${song.title} to another library`} onClick={() => setCopying(true)}>
+            <CopyIcon size={16} />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`${song.archivedAt ? 'Restore' : 'Archive'} ${song.title}`}
+            disabled={busy}
+            onClick={() => update.mutate({ id: song.id, archived: !song.archivedAt })}
+          >
+            {song.archivedAt ? <UndoIcon size={16} /> : <ArchiveIcon size={16} />}
+          </IconButton>
+          <IconButton
+            size="sm"
+            tone="danger"
+            label={`Delete ${song.title}`}
+            disabled={busy}
+            onClick={async () => {
+              if (await confirm({ title: `Delete “${song.title}”?`, description: 'This can’t be undone.', confirmLabel: 'Delete song' })) remove.mutate(song.id)
+            }}
+          >
+            <TrashIcon size={16} />
+          </IconButton>
+        </div>
+      </div>
+
+      {(remove.error || update.error) && (
+        <Alert className="mx-5 mb-4">
+          {inUse ? (
+            <>
+              This song is in a setlist, so it can’t be deleted.{' '}
+              {!song.archivedAt && (
+                <button type="button" className="font-medium underline" onClick={() => update.mutate({ id: song.id, archived: true }, { onSuccess: () => remove.reset() })}>
+                  Archive it instead
+                </button>
+              )}
+            </>
+          ) : (
+            errorMessage(remove.error ?? update.error)
+          )}
+        </Alert>
+      )}
+
+      {editing && <SongFormDialog song={song} onClose={() => setEditing(false)} />}
+      {copying && <CopySongDialog song={song} onClose={() => setCopying(false)} />}
+    </li>
+  )
+}
+
+/**
+ * The end of a paged list: loads the next page when it scrolls into view,
+ * with a button as a fallback (and for keyboard users).
+ */
+function LoadMore({
+  hasMore,
+  loading,
+  error,
+  onLoad,
+  shown,
+}: {
+  hasMore: boolean
+  loading: boolean
+  error: unknown
+  onLoad: () => void
+  shown: number
+}) {
+  const sentinel = useRef<HTMLDivElement>(null)
+  const auto = hasMore && !loading && !error
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !auto) return
+    const observer = new IntersectionObserver((entries) => entries[0]?.isIntersecting && onLoad(), { rootMargin: '400px' })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [auto, onLoad])
+
+  return (
+    <div ref={sentinel} className="mt-4 flex flex-col items-center gap-3 text-sm text-white/55">
+      {error ? <Alert>{errorMessage(error)}</Alert> : null}
+      {hasMore ? (
+        <Button variant="outline" size="sm" disabled={loading} onClick={onLoad}>
+          {loading ? 'Loading…' : error ? 'Try again' : 'Load more songs'}
+        </Button>
+      ) : (
+        shown > SONG_PAGE_SIZE && <p role="status">All {shown} songs shown</p>
+      )}
+    </div>
   )
 }
 

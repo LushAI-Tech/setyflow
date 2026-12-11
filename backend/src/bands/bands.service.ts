@@ -62,7 +62,7 @@ export class BandsService {
     return this.db.transaction(async (tx) => {
       const [band] = await tx
         .insert(bands)
-        .values({ name: dto.name, createdBy: userId })
+        .values({ name: dto.name, theme: dto.theme, createdBy: userId })
         .returning();
       await tx
         .insert(bandMembers)
@@ -77,6 +77,8 @@ export class BandsService {
       .select({
         id: bands.id,
         name: bands.name,
+        theme: bands.theme,
+        coverImageUrl: bands.coverImageUrl,
         createdAt: bands.createdAt,
         updatedAt: bands.updatedAt,
         myRole: bandMembers.role,
@@ -114,21 +116,59 @@ export class BandsService {
     return { ...band, myRole, members };
   }
 
-  async rename(bandId: string, userId: string, dto: UpdateBandDto) {
+  /** Renames the band or changes its theme. Owner/admin only. */
+  async update(bandId: string, userId: string, dto: UpdateBandDto) {
     await this.requireRole(bandId, userId, MANAGERS);
     await this.db
       .update(bands)
-      .set({ name: dto.name })
+      .set({ name: dto.name, theme: dto.theme })
       .where(eq(bands.id, bandId));
     return this.get(bandId, userId);
   }
 
-  /** Owner only. Deletes the band's songs, setlists and shares with it. */
-  async remove(bandId: string, userId: string) {
+  /**
+   * Sets (or with `null`, clears) the band's cover image. Owner/admin only.
+   * Returns the band and the storage key of the cover it replaced, for the
+   * caller to delete.
+   */
+  async setCover(
+    bandId: string,
+    userId: string,
+    cover: { key: string; url: string } | null,
+  ) {
+    await this.requireRole(bandId, userId, MANAGERS);
+    const previousKey = await this.db.transaction(async (tx) => {
+      // Locked, so two uploads at once can't both miss the one they replace.
+      const [current] = await tx
+        .select({ key: bands.coverImageKey })
+        .from(bands)
+        .where(eq(bands.id, bandId))
+        .for('update');
+      await tx
+        .update(bands)
+        .set({
+          coverImageKey: cover?.key ?? null,
+          coverImageUrl: cover?.url ?? null,
+        })
+        .where(eq(bands.id, bandId));
+      return current?.key ?? null;
+    });
+    return { band: await this.get(bandId, userId), previousKey };
+  }
+
+  /**
+   * Owner only. Deletes the band's songs, setlists and shares with it.
+   * Returns the storage key of its cover image, for the caller to delete.
+   */
+  async remove(bandId: string, userId: string): Promise<string | null> {
     const role = await this.requireRole(bandId, userId);
     if (role !== 'owner')
       throw new ForbiddenException('Only the band owner can delete the band');
-    await this.db.delete(bands).where(eq(bands.id, bandId));
+    const [deleted] = await this.db
+      .delete(bands)
+      .where(eq(bands.id, bandId))
+      .returning({ coverImageKey: bands.coverImageKey });
+    return deleted?.coverImageKey ?? null;
   }
 
   /** Adds an existing Setlist user by email. Owner/admin only; only the owner adds admins. */

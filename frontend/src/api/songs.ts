@@ -1,6 +1,19 @@
-import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { infiniteQueryOptions, keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { CreditInput, SongCredit } from './writers'
+
+/** What a song is about. The server accepts only these. */
+export type SongTheme = 'christian' | 'love' | 'patriot' | 'folk'
+
+/** In menu order, with their labels. */
+export const SONG_THEMES: { value: SongTheme; label: string }[] = [
+  { value: 'christian', label: 'Christian' },
+  { value: 'love', label: 'Love' },
+  { value: 'patriot', label: 'Patriot' },
+  { value: 'folk', label: 'Folk' },
+]
+
+export const songThemeLabel = (theme: SongTheme) => SONG_THEMES.find((t) => t.value === theme)?.label ?? theme
 
 export interface Song {
   id: string
@@ -14,6 +27,7 @@ export interface Song {
   durationSec: number | null
   capo: number | null
   tuning: string | null
+  theme: SongTheme | null
   chart: string | null
   referenceUrl: string | null
   tags: string[]
@@ -37,6 +51,7 @@ export interface SongInput {
   durationSec: number | null
   capo: number | null
   tuning: string | null
+  theme: SongTheme | null
   chart: string | null
   referenceUrl: string | null
   tags: string[]
@@ -47,8 +62,11 @@ export interface SongInput {
 
 export type ArchivedFilter = 'active' | 'archived' | 'all'
 
+/** Every library the user can use: their personal one and all their bands'. */
+export const ALL_LIBRARIES = 'all'
+
 export interface SongListParams {
-  /** `null` = personal library. */
+  /** `null` = personal library, `ALL_LIBRARIES` = personal and every band's. */
   bandId: string | null
   q?: string
   archived?: ArchivedFilter
@@ -64,19 +82,46 @@ export const songKeys = {
   detail: (id: string) => [...songKeys.all, 'detail', id] as const,
 }
 
+function songListSearch(params: SongListParams) {
+  const search = new URLSearchParams()
+  if (params.bandId === ALL_LIBRARIES) search.set('library', 'all')
+  else if (params.bandId) search.set('bandId', params.bandId)
+  if (params.q) search.set('q', params.q)
+  if (params.archived) search.set('archived', params.archived)
+  if (params.writerId) search.set('writerId', params.writerId)
+  return search
+}
+
+/** Every matching song in one go (pickers, "already in your library" checks). */
 export const songsQueryOptions = (params: SongListParams) =>
   queryOptions({
     queryKey: songKeys.list(params),
     queryFn: () => {
-      const search = new URLSearchParams()
-      if (params.bandId) search.set('bandId', params.bandId)
-      if (params.q) search.set('q', params.q)
-      if (params.archived) search.set('archived', params.archived)
-      if (params.writerId) search.set('writerId', params.writerId)
-      const qs = search.toString()
+      const qs = songListSearch(params).toString()
       return api<Song[]>(`/songs${qs ? `?${qs}` : ''}`)
     },
     // Keep the old results on screen while a new search loads.
+    placeholderData: keepPreviousData,
+  })
+
+export const SONG_PAGE_SIZE = 50
+
+/**
+ * Matching songs a page at a time, in title order, for long lists. Under
+ * `songKeys.lists()`, so song writes refresh it like the full list.
+ */
+export const songsPagesQueryOptions = (params: SongListParams) =>
+  infiniteQueryOptions({
+    queryKey: [...songKeys.list(params), 'pages'] as const,
+    queryFn: ({ pageParam }) => {
+      const search = songListSearch(params)
+      search.set('limit', String(SONG_PAGE_SIZE))
+      search.set('offset', String(pageParam))
+      return api<Song[]>(`/songs?${search}`)
+    },
+    initialPageParam: 0,
+    // A full page means there may be more; a short one is the end.
+    getNextPageParam: (lastPage, pages) => (lastPage.length < SONG_PAGE_SIZE ? undefined : pages.length * SONG_PAGE_SIZE),
     placeholderData: keepPreviousData,
   })
 

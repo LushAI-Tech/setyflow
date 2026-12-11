@@ -1,0 +1,247 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "41a326c9-c452-47c1-ac57-09170232564b",
+  "prevIds": [
+    "11ddc957-bfd9-4a57-9d10-00310ffd31f4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_live_sync"
+      ],
+      "writes": [
+        "s|tbl|public.setlist_live_sync",
+        "n|tbl|public.setlist_live_sync",
+        "e|tbl|public.setlist_live_sync",
+        "n|rel|public.setlist_live_sync",
+        "n|type|public.setlist_live_sync",
+        "n|rel|public.setlist_live_sync_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_live_sync"
+      ],
+      "writes": [
+        "s|fk|public.setlist_live_sync.setlist_live_sync_setlist_id_setlists_id_fkey",
+        "n|fk|public.setlist_live_sync.setlist_live_sync_setlist_id_setlists_id_fkey",
+        "e|fk|public.setlist_live_sync.setlist_live_sync_setlist_id_setlists_id_fkey",
+        "n|con|public.setlist_live_sync.setlist_live_sync_setlist_id_setlists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_live_sync",
+        "n|sch|public",
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlist_live_sync.setlist_id",
+        "n|col|public.setlists.id",
+        "e|uniqueness|public.setlists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_live_sync"
+      ],
+      "writes": [
+        "s|fk|public.setlist_live_sync.setlist_live_sync_conductor_user_id_users_id_fkey",
+        "n|fk|public.setlist_live_sync.setlist_live_sync_conductor_user_id_users_id_fkey",
+        "e|fk|public.setlist_live_sync.setlist_live_sync_conductor_user_id_users_id_fkey",
+        "n|con|public.setlist_live_sync.setlist_live_sync_conductor_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_live_sync",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.setlist_live_sync.conductor_user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlist_live_sync"
+      ],
+      "writes": [
+        "s|fk|public.setlist_live_sync.setlist_live_sync_current_item_id_setlist_items_id_fkey",
+        "n|fk|public.setlist_live_sync.setlist_live_sync_current_item_id_setlist_items_id_fkey",
+        "e|fk|public.setlist_live_sync.setlist_live_sync_current_item_id_setlist_items_id_fkey",
+        "n|con|public.setlist_live_sync.setlist_live_sync_current_item_id_setlist_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setlist_live_sync",
+        "n|sch|public",
+        "n|tbl|public.setlist_items",
+        "n|sch|public",
+        "n|col|public.setlist_live_sync.current_item_id",
+        "n|col|public.setlist_items.id",
+        "e|uniqueness|public.setlist_items.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "setlist_live_sync",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "setlist_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "conductor_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "current_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "setlist_live_sync_setlist_id_setlists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "setlist_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "setlists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "setlist_live_sync_conductor_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "conductor_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "setlist_live_sync_current_item_id_setlist_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "current_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "setlist_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlist_live_sync",
+        "name": "setlist_live_sync_pkey",
+        "columns": [
+          "setlist_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

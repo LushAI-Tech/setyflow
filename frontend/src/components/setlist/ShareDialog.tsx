@@ -16,6 +16,7 @@ import {
 import { useAuthStore } from '../../stores/auth-store'
 import { TrashIcon, UsersIcon } from '../icons'
 import { errorMessage, fieldError } from '../../lib/errors'
+import { useConfirm } from '../../lib/use-confirm'
 
 type ShareRole = 'editor' | 'viewer'
 
@@ -29,6 +30,7 @@ export function ShareDialog({ setlist, onClose }: { setlist: Setlist; onClose: (
   const isOwner = setlist.myRole === 'owner'
   const remove = useRemoveShare(setlist.id)
   const leave = useLeaveSetlist(setlist.id)
+  const confirm = useConfirm()
   const navigate = useNavigate()
 
   return (
@@ -64,9 +66,15 @@ export function ShareDialog({ setlist, onClose }: { setlist: Setlist; onClose: (
                 share={share}
                 editable={isOwner}
                 mine={mine}
-                onRemove={() => {
+                onRemove={async () => {
                   if (mine && !isOwner) {
-                    if (confirm('Leave this setlist? You’ll need to be invited again to see it.')) {
+                    if (
+                      await confirm({
+                        title: 'Leave this setlist?',
+                        description: 'You’ll need to be invited again to see it.',
+                        confirmLabel: 'Leave setlist',
+                      })
+                    ) {
                       leave.mutate(share.id, { onSuccess: () => navigate('/', { replace: true }) })
                     }
                   } else {

@@ -3,10 +3,12 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Badge, Button, Dialog, TextField } from '@setlist/design-system'
+import { bandsQueryOptions } from '../api/bands'
 import { type SetlistSummary, setlistsQueryOptions, useCreateSetlist } from '../api/setlists'
 import { PageHeader } from '../components/AppShell'
+import { CreateBandDialog } from '../components/CreateBandDialog'
 import { ListIcon, PlusIcon } from '../components/icons'
-import { LibraryPicker } from '../components/LibraryPicker'
+import { OwnerPicker } from '../components/OwnerPicker'
 import { EmptyState, PageError, PageLoading } from '../components/QueryStates'
 import { fieldError, formError } from '../lib/errors'
 import { formatEventDate, statusTone, todayIso } from '../lib/setlist-format'
@@ -114,6 +116,8 @@ function CreateSetlistDialog({ onClose }: { onClose: () => void }) {
   const [venue, setVenue] = useState('')
   const create = useCreateSetlist()
   const navigate = useNavigate()
+  const bands = useQuery(bandsQueryOptions)
+  const [creatingBand, setCreatingBand] = useState(false)
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -130,36 +134,52 @@ function CreateSetlistDialog({ onClose }: { onClose: () => void }) {
 
   const topError = formError(create.error, ['name', 'eventDate', 'venue'])
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      title="New setlist"
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="setlist-form" disabled={!name.trim() || create.isPending}>
-            {create.isPending ? 'Creating…' : 'Create setlist'}
-          </Button>
-        </>
-      }
-    >
-      <form id="setlist-form" onSubmit={submit} className="space-y-4">
-        {topError && <Alert>{topError}</Alert>}
-        <TextField label="Name" placeholder="Friday at The Blue Lantern" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(create.error, 'name')} autoFocus maxLength={200} />
-        <LibraryPicker
-          label="Belongs to"
-          personalLabel="Me (personal)"
-          value={bandId}
-          onChange={setBandId}
-        />
-        <p className="-mt-2 text-sm text-white/55">
-          {bandId ? 'Every band member can open and edit it.' : 'Only you, unless you share it.'} Songs come from the same library.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} error={fieldError(create.error, 'eventDate')} className="[color-scheme:dark]" />
-          <TextField label="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} error={fieldError(create.error, 'venue')} maxLength={200} />
-        </div>
-      </form>
-    </Dialog>
+    <>
+      <Dialog
+        open
+        onClose={onClose}
+        title="New setlist"
+        footer={
+          <>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" form="setlist-form" disabled={!name.trim() || create.isPending}>
+              {create.isPending ? 'Creating…' : 'Create setlist'}
+            </Button>
+          </>
+        }
+      >
+        <form id="setlist-form" onSubmit={submit} className="space-y-4">
+          {topError && <Alert>{topError}</Alert>}
+          <TextField label="Name" placeholder="Friday at The Blue Lantern" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(create.error, 'name')} autoFocus maxLength={200} />
+          {bands.data?.length ? (
+            <>
+              <OwnerPicker bands={bands.data} value={bandId} onChange={setBandId} />
+              <p className="-mt-2 text-sm text-white/55">
+                {bandId ? 'Every band member can open and edit it.' : 'Only you, unless you share it.'} Songs come from the same library.
+              </p>
+            </>
+          ) : bands.isSuccess ? (
+            // No bands yet: there's nothing to choose, so say whose it is and how to play with others.
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">
+              <p>
+                <span className="text-white/55">Belongs to</span> <span className="font-medium">you (personal)</span>
+              </p>
+              <p className="mt-1 text-white/55">
+                Only you, unless you share it. Playing with others?{' '}
+                <button type="button" onClick={() => setCreatingBand(true)} className="font-medium text-violet hover:underline">
+                  Create a band
+                </button>
+                , and everyone in it can open and edit its setlists.
+              </p>
+            </div>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} error={fieldError(create.error, 'eventDate')} className="[color-scheme:dark]" />
+            <TextField label="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} error={fieldError(create.error, 'venue')} maxLength={200} />
+          </div>
+        </form>
+      </Dialog>
+      {creatingBand && <CreateBandDialog onClose={() => setCreatingBand(false)} onCreated={(band) => setBandId(band.id)} />}
+    </>
   )
 }

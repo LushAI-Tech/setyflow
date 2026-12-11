@@ -22,3 +22,6 @@ export type { BadgeTone } from "./components/Badge";
 export { IconButton } from "./components/IconButton";
 export type { IconButtonProps } from "./components/IconButton";
 export { fieldClasses } from "./components/fieldStyles";
+export { RequiredMark } from "./components/RequiredMark";
+export { ConfirmDialog } from "./components/ConfirmDialog";
+export type { ConfirmDialogProps } from "./components/ConfirmDialog";

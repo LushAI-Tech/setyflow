@@ -222,6 +222,15 @@ describe('Global song catalog (e2e)', () => {
       .post(`/catalog/${entry.id}/add`, { bandId: band.id })
       .expect(404);
 
+    // Adding it again to a library that has it is refused.
+    const again409 = await as(alice)
+      .post(`/catalog/${entry.id}/add`, {})
+      .expect(409);
+    expect(again409.body.message).toContain('already in that library');
+    await as(alice)
+      .post(`/catalog/${entry.id}/add`, { bandId: band.id })
+      .expect(409);
+
     // Editing the copy leaves the catalog alone.
     await as(alice).patch(`/songs/${mine.body.id}`, { key: 'A' }).expect(200);
     const again = (await as(bob).get('/catalog?q=Amazing Grace')).body[0];
@@ -232,6 +241,207 @@ describe('Global song catalog (e2e)', () => {
     const kept = await as(alice).get(`/songs/${mine.body.id}`).expect(200);
     expect(kept.body.catalogSongId).toBeNull();
     expect(kept.body.writers).toHaveLength(2);
+  });
+
+  it('keeps a theme on catalog songs and copies it into libraries', async () => {
+    const entry = (
+      await as(admin)
+        .post('/admin/catalog', { title: 'Themed Hymn', theme: 'christian' })
+        .expect(201)
+    ).body;
+    expect(entry.theme).toBe('christian');
+    await as(admin)
+      .post('/admin/catalog', { title: 'Bad Theme', theme: 'jazz' })
+      .expect(400);
+
+    const [found] = (await as(bob).get('/catalog?q=Themed Hymn')).body;
+    expect(found.theme).toBe('christian');
+
+    // Filtering by theme, with or without a search.
+    await as(admin)
+      .post('/admin/catalog', { title: 'Themed Folk Tune', theme: 'folk' })
+      .expect(201);
+    const titles = async (url: string) =>
+      (await as(bob).get(url).expect(200)).body.map(
+        (s: { title: string }) => s.title,
+      );
+    expect(await titles('/catalog?q=Themed')).toEqual(
+      expect.arrayContaining(['Themed Hymn', 'Themed Folk Tune']),
+    );
+    expect(await titles('/catalog?q=Themed&theme=folk')).toEqual([
+      'Themed Folk Tune',
+    ]);
+    const christian = (
+      await as(bob).get('/catalog?theme=christian').expect(200)
+    ).body;
+    expect(christian.length).toBeGreaterThan(0);
+    expect(
+      christian.every((s: { theme: string }) => s.theme === 'christian'),
+    ).toBe(true);
+    await as(bob).get('/catalog?theme=jazz').expect(400);
+
+    const added = await as(bob)
+      .post(`/catalog/${entry.id}/add`, {})
+      .expect(201);
+    expect(added.body.theme).toBe('christian');
+
+    const changed = await as(admin)
+      .patch(`/admin/catalog/${entry.id}`, { theme: 'folk' })
+      .expect(200);
+    expect(changed.body.theme).toBe('folk');
+    // The library copy is its own: it keeps the theme it was added with.
+    const kept = await as(bob).get(`/songs/${added.body.id}`).expect(200);
+    expect(kept.body.theme).toBe('christian');
+  });
+
+  it('treats a copied or typed-in song as already in the library', async () => {
+    const entry = (
+      await as(admin)
+        .post('/admin/catalog', {
+          title: 'Duplicate Check Song',
+          originalArtist: 'The Testers',
+        })
+        .expect(201)
+    ).body;
+    const carol = await signUp('Carol');
+    const band = (
+      await as(carol).post('/bands', { name: 'Dup Band' }).expect(201)
+    ).body;
+
+    // Typed in by hand, different case and spacing: same song.
+    await as(carol)
+      .post('/songs', {
+        title: '  duplicate check SONG ',
+        artist: 'the testers',
+      })
+      .expect(201);
+    await as(carol).post(`/catalog/${entry.id}/add`, {}).expect(409);
+
+    // Same title by another artist is a different song.
+    const other = (
+      await as(admin)
+        .post('/admin/catalog', {
+          title: 'Duplicate Check Song',
+          originalArtist: 'Someone Else',
+        })
+        .expect(201)
+    ).body;
+    await as(carol).post(`/catalog/${other.id}/add`, {}).expect(201);
+
+    // A copy into the band keeps the catalog link, so it counts there too.
+    const mine = (
+      await as(carol).get('/songs?q=Duplicate').expect(200)
+    ).body.find((s: { artist: string }) => s.artist === 'Someone Else');
+    const copy = (
+      await as(carol)
+        .post(`/songs/${mine.id}/copy`, { bandId: band.id })
+        .expect(201)
+    ).body;
+    expect(copy.catalogSongId).toBe(other.id);
+    await as(carol)
+      .post(`/catalog/${other.id}/add`, { bandId: band.id })
+      .expect(409);
+  });
+
+  it('adds a catalog song straight to a setlist, reusing the library copy', async () => {
+    const entry = (
+      await as(admin)
+        .post('/admin/catalog', {
+          title: 'Setlist Test Hymn',
+          key: 'D',
+          bpm: 80,
+          durationSec: 200,
+          publicDomain: true,
+          chart: '[D]Setlist test hymn',
+          writers: [{ name: 'Traditional', role: 'music' }],
+        })
+        .expect(201)
+    ).body;
+    const setlist = (
+      await as(alice).post('/setlists', { name: 'Sunday' }).expect(201)
+    ).body;
+    const items = `/setlists/${setlist.id}/items`;
+
+    const first = await as(alice)
+      .post(items, { type: 'song', catalogSongId: entry.id, key: 'E' })
+      .expect(201);
+    const [item] = first.body.items;
+    expect(item.song).toMatchObject({
+      title: 'Setlist Test Hymn',
+      key: 'D',
+      chart: '[D]Setlist test hymn',
+    });
+    // Items carry their song's writers (the live view shows them).
+    expect(item.song.writers).toEqual([
+      expect.objectContaining({ name: 'Traditional', role: 'music' }),
+    ]);
+    expect(item.effective).toMatchObject({ key: 'E', durationSec: 200 });
+    const library = (await as(alice).get('/songs').expect(200)).body.filter(
+      (s: { catalogSongId: string }) => s.catalogSongId === entry.id,
+    );
+    expect(library).toHaveLength(1);
+    expect(library[0].id).toBe(item.songId);
+    expect(library[0].writers).toHaveLength(1);
+
+    // A second add uses the same library song, no duplicate.
+    const second = await as(alice)
+      .post(items, { type: 'song', catalogSongId: entry.id })
+      .expect(201);
+    expect(second.body.items[1].songId).toBe(item.songId);
+
+    // A band setlist copies into the band's library.
+    const band = (await as(alice).post('/bands', { name: 'Hymns' }).expect(201))
+      .body;
+    const bandSet = (
+      await as(alice)
+        .post('/setlists', { name: 'Band night', bandId: band.id })
+        .expect(201)
+    ).body;
+    const banded = await as(alice)
+      .post(`/setlists/${bandSet.id}/items`, {
+        type: 'song',
+        catalogSongId: entry.id,
+      })
+      .expect(201);
+    expect(banded.body.items[0].songId).not.toBe(item.songId);
+    const bandSongs = (
+      await as(alice).get(`/songs?bandId=${band.id}`).expect(200)
+    ).body;
+    expect(bandSongs.map((s: { id: string }) => s.id)).toEqual([
+      banded.body.items[0].songId,
+    ]);
+
+    // A guest editor can't grow the owner's library.
+    await as(alice)
+      .post(`/setlists/${setlist.id}/shares`, {
+        email: bob.email,
+        role: 'editor',
+      })
+      .expect(201);
+    await as(bob)
+      .post(items, { type: 'song', catalogSongId: entry.id })
+      .expect(403);
+
+    // Unknown entries, both ids at once, and non-song items are refused.
+    await as(alice)
+      .post(items, {
+        type: 'song',
+        catalogSongId: '99999999-9999-4999-8999-999999999999',
+      })
+      .expect(404);
+    await as(alice)
+      .post(items, {
+        type: 'song',
+        catalogSongId: entry.id,
+        songId: item.songId,
+      })
+      .expect(400);
+    await as(alice)
+      .post(items, { type: 'note', title: 'x', catalogSongId: entry.id })
+      .expect(400);
+    expect(
+      (await as(alice).get(`/setlists/${setlist.id}`)).body.items,
+    ).toHaveLength(2);
   });
 
   it('imports drafts for review; drafts stay hidden until published', async () => {

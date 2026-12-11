@@ -19,11 +19,13 @@ import {
   setlistQueryOptions,
   useDeleteSetlist,
   useDuplicateSetlist,
+  useResetLive,
   useRemoveItem,
+  useUpdateSetlist,
   useReorderItems,
 } from '../api/setlists'
 import { PageHeader } from '../components/AppShell'
-import { CopyIcon, EditIcon, PlayIcon, ShareIcon, TrashIcon } from '../components/icons'
+import { CheckIcon, CopyIcon, EditIcon, PlayIcon, ShareIcon, TrashIcon, UndoIcon } from '../components/icons'
 import { BackLink, EmptyState, PageError, PageLoading } from '../components/QueryStates'
 import { errorMessage } from '../lib/errors'
 import { AddItemPanel } from '../components/setlist/AddItemPanel'
@@ -34,6 +36,7 @@ import { SetlistDetailsDialog } from '../components/setlist/SetlistDetailsDialog
 import { ShareDialog } from '../components/setlist/ShareDialog'
 import { SummaryBar } from '../components/setlist/SummaryBar'
 import { formatEventDate, statusTone } from '../lib/setlist-format'
+import { useConfirm } from '../lib/use-confirm'
 
 type Open = { kind: 'details' } | { kind: 'share' } | { kind: 'item'; item: SetlistItem } | null
 
@@ -44,7 +47,10 @@ export function SetlistPage() {
   const reorder = useReorderItems(setlistId)
   const removeItem = useRemoveItem(setlistId)
   const duplicate = useDuplicateSetlist(setlistId)
+  const reset = useResetLive(setlistId)
+  const setStatus = useUpdateSetlist(setlistId)
   const remove = useDeleteSetlist(setlistId)
+  const confirm = useConfirm()
   const navigate = useNavigate()
 
   const sensors = useSensors(
@@ -71,7 +77,9 @@ export function SetlistPage() {
     reorder.mutate(arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
   }
 
-  const actionError = reorder.error ?? removeItem.error ?? duplicate.error ?? remove.error
+  const actionError = reorder.error ?? removeItem.error ?? duplicate.error ?? remove.error ?? reset.error ?? setStatus.error
+  // Played or skipped in live mode: what "Reset played" would clear.
+  const marked = setlist.items.filter((i) => i.liveStatus === 'played' || i.liveStatus === 'skipped').length
 
   return (
     <>
@@ -86,17 +94,47 @@ export function SetlistPage() {
         }
         title={setlist.name}
         description={[date, setlist.venue].filter(Boolean).join(' · ') || undefined}
+        actionsAt="below"
         actions={
           <>
             <Link to={`/setlists/${setlist.id}/live`} className={buttonClasses({})}>
               <PlayIcon size={16} /> Live mode
             </Link>
+            {/* Draft → Ready → Performed in one tap; a setlist turns Performed by itself once its date has passed. */}
+            {editable && setlist.status !== 'performed' && (
+              <Button
+                variant="outline"
+                icon={<CheckIcon size={16} />}
+                disabled={setStatus.isPending}
+                onClick={() => setStatus.mutate({ status: setlist.status === 'draft' ? 'ready' : 'performed' })}
+              >
+                {setlist.status === 'draft' ? 'Mark ready' : 'Mark performed'}
+              </Button>
+            )}
             <Button variant="outline" icon={<ShareIcon size={16} />} onClick={() => setOpen({ kind: 'share' })}>
               {isOwner ? 'Share' : 'People'}
             </Button>
             {editable && (
               <Button variant="outline" icon={<EditIcon size={16} />} onClick={() => setOpen({ kind: 'details' })}>
                 Details
+              </Button>
+            )}
+            {editable && marked > 0 && (
+              <Button
+                variant="outline"
+                icon={<UndoIcon size={16} />}
+                disabled={reset.isPending}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'Reset played songs?',
+                    description: `${marked} ${marked === 1 ? 'item is' : 'items are'} marked played or skipped. They all go back to not played yet, so you can run the show again.`,
+                    confirmLabel: 'Reset',
+                    tone: 'default',
+                  })
+                  if (ok) reset.mutate()
+                }}
+              >
+                Reset played
               </Button>
             )}
             {isOwner && (
@@ -113,8 +151,14 @@ export function SetlistPage() {
                   variant="outline"
                   icon={<TrashIcon size={16} />}
                   disabled={remove.isPending}
-                  onClick={() => {
-                    if (confirm(`Delete “${setlist.name}”${setlist.band ? ` for everyone in ${setlist.band.name}` : ''}? This can’t be undone.`)) {
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: `Delete “${setlist.name}”?`,
+                        description: `${setlist.band ? `It’s deleted for everyone in ${setlist.band.name}. ` : ''}This can’t be undone.`,
+                        confirmLabel: 'Delete setlist',
+                      })
+                    ) {
                       remove.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) })
                     }
                   }}

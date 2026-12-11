@@ -1,4 +1,5 @@
-import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDebouncedValue } from '../lib/use-debounced-value'
 import type { FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Badge, Button, fieldClasses, TextField } from '@setlist/design-system'
@@ -16,29 +17,32 @@ import {
 } from '../api/catalog'
 import { PageHeader } from '../components/AppShell'
 import { CatalogSongSummary } from '../components/CatalogDialog'
+import { WriterAvatar } from '../components/WriterAvatar'
 import { CatalogSongFormDialog } from '../components/CatalogSongFormDialog'
 import { CheckIcon, EditIcon, PlusIcon, SearchIcon, TrashIcon, UndoIcon, XIcon } from '../components/icons'
 import { EmptyState, PageError } from '../components/QueryStates'
 import { ApiError } from '../lib/api'
 import { errorMessage, fieldError } from '../lib/errors'
+import { useConfirm } from '../lib/use-confirm'
 
 const TABS: { status: CatalogStatus; label: string }[] = [
-  { status: 'draft', label: 'To review' },
   { status: 'published', label: 'Published' },
+  { status: 'draft', label: 'To review' },
   { status: 'rejected', label: 'Rejected' },
 ]
 
-/** Admin: curate the global catalog and run the importer. */
+/** Admin: curate the global catalog and run the importer. Opens on what's published. */
 export function AdminCatalogPage() {
-  const [status, setStatus] = useState<CatalogStatus>('draft')
+  const [status, setStatus] = useState<CatalogStatus>('published')
   const [search, setSearch] = useState('')
-  const q = useDeferredValue(search.trim())
+  const q = useDebouncedValue(search.trim())
   const [editing, setEditing] = useState<AdminCatalogSong | 'new' | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const summary = useQuery(catalogSummaryQueryOptions)
   const list = useQuery(adminCatalogQueryOptions(status, q))
   const update = useUpdateCatalogSong()
   const remove = useDeleteCatalogSong()
+  const confirm = useConfirm()
   const [bulkError, setBulkError] = useState<string | null>(null)
 
   const counts = summary.data?.counts
@@ -84,6 +88,7 @@ export function AdminCatalogPage() {
     <>
       <PageHeader
         eyebrow="Admin"
+        actionsAt="top"
         title="Song catalog"
         description="Shared facts about well-known songs that everyone can add to their library. Imported songs wait here until you publish them."
         actions={
@@ -168,40 +173,46 @@ export function AdminCatalogPage() {
                       className="size-4 accent-violet"
                     />
                   )}
+                  <WriterAvatar writers={song.writers} />
                   <CatalogSongSummary song={song} />
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button size="sm" variant="outline" icon={<EditIcon />} onClick={() => setEditing(song)} aria-label={`Edit ${song.title}`}>
+                  <div className="flex shrink-0 flex-wrap gap-1.5">
+                    <Button size="xs" variant="outline" icon={<EditIcon />} onClick={() => setEditing(song)} aria-label={`Edit ${song.title}`}>
                       Edit
                     </Button>
                     {status === 'draft' && (
                       <>
-                        <Button size="sm" icon={<CheckIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'published' })} aria-label={`Publish ${song.title}`}>
+                        <Button size="xs" icon={<CheckIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'published' })} aria-label={`Publish ${song.title}`}>
                           Publish
                         </Button>
-                        <Button size="sm" variant="outline" icon={<XIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'rejected' })} aria-label={`Reject ${song.title}`}>
+                        <Button size="xs" variant="outline" icon={<XIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'rejected' })} aria-label={`Reject ${song.title}`}>
                           Reject
                         </Button>
                       </>
                     )}
                     {status === 'published' && (
-                      <Button size="sm" variant="outline" icon={<UndoIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'draft' })} aria-label={`Unpublish ${song.title}`}>
+                      <Button size="xs" variant="outline" icon={<UndoIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'draft' })} aria-label={`Unpublish ${song.title}`}>
                         Unpublish
                       </Button>
                     )}
                     {status === 'rejected' && (
-                      <Button size="sm" variant="outline" icon={<UndoIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'draft' })} aria-label={`Restore ${song.title}`}>
+                      <Button size="xs" variant="outline" icon={<UndoIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'draft' })} aria-label={`Restore ${song.title}`}>
                         Back to review
                       </Button>
                     )}
                     {status !== 'draft' && (
                       <Button
-                        size="sm"
+                        size="xs"
                         variant="outline"
                         icon={<TrashIcon />}
                         disabled={busy}
                         aria-label={`Delete ${song.title}`}
-                        onClick={() => {
-                          if (confirm(`Delete “${song.title}” from the catalog? Songs already in libraries keep their copy.`)) remove.mutate(song.id)
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: `Delete “${song.title}” from the catalog?`,
+                            description: 'Songs already in people’s libraries keep their copy.',
+                            confirmLabel: 'Delete from catalog',
+                          })
+                          if (ok) remove.mutate(song.id)
                         }}
                       >
                         Delete

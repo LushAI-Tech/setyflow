@@ -34,6 +34,7 @@ export type BandRole = BandMember['role'];
 
 export type Song = typeof songs.$inferSelect;
 export type NewSong = typeof songs.$inferInsert;
+export type SongTheme = NonNullable<Song['theme']>;
 
 export type Setlist = typeof setlists.$inferSelect;
 export type NewSetlist = typeof setlists.$inferInsert;

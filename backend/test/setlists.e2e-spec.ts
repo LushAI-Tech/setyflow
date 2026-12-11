@@ -81,6 +81,41 @@ describe('Bands, songs and setlists (e2e)', () => {
     await request(server()).get('/songs').expect(401);
   });
 
+  it('counts a setlist whose date has passed as performed', async () => {
+    const me = await signUp('Datekeeper');
+    const create = async (eventDate: string | null) =>
+      (
+        await as(me)
+          .post('/setlists', {
+            name: `Show ${eventDate}`,
+            ...(eventDate && { eventDate }),
+          })
+          .expect(201)
+      ).body as { id: string; status: string };
+    const past = await create('2020-05-01');
+    const future = await create('2099-05-01');
+    const undated = await create(null);
+    expect(past.status).toBe('performed');
+    expect(future.status).toBe('draft');
+    expect(undated.status).toBe('draft');
+
+    const list = (await as(me).get('/setlists').expect(200)).body as {
+      id: string;
+      status: string;
+    }[];
+    const statusOf = (id: string) => list.find((s) => s.id === id)?.status;
+    expect(statusOf(past.id)).toBe('performed');
+    expect(statusOf(future.id)).toBe('draft');
+
+    // Moving the date ahead again brings back the status it was marked.
+    const moved = (
+      await as(me)
+        .patch(`/setlists/${past.id}`, { eventDate: '2099-06-01' })
+        .expect(200)
+    ).body as { status: string };
+    expect(moved.status).toBe('draft');
+  });
+
   describe('bands', () => {
     let owner: Agent;
     let admin: Agent;
@@ -141,6 +176,39 @@ describe('Bands, songs and setlists (e2e)', () => {
       // strangers get 404, not 403
       const stranger = await signUp('Stranger');
       await as(stranger).get(`/bands/${bandId}`).expect(404);
+    });
+
+    it('keeps a theme on the band, any by default', async () => {
+      const created = await as(owner)
+        .post('/bands', { name: 'Hymn Singers', theme: 'christian' })
+        .expect(201);
+      expect(created.body.theme).toBe('christian');
+      expect(
+        (await as(owner).get('/bands').expect(200)).body.find(
+          (b: { id: string }) => b.id === created.body.id,
+        ).theme,
+      ).toBe('christian');
+      await as(owner)
+        .post('/bands', { name: 'Bad', theme: 'jazz' })
+        .expect(400);
+
+      // A band made without one covers any theme.
+      expect((await as(owner).get(`/bands/${bandId}`)).body.theme).toBe('any');
+
+      // Changing the theme keeps the name, and the other way round.
+      const themed = await as(owner)
+        .patch(`/bands/${bandId}`, { theme: 'folk' })
+        .expect(200);
+      expect(themed.body).toMatchObject({
+        name: 'The Lanterns',
+        theme: 'folk',
+      });
+      const renamed = await as(owner)
+        .patch(`/bands/${bandId}`, { name: 'The Lanterns' })
+        .expect(200);
+      expect(renamed.body.theme).toBe('folk');
+      await as(owner).patch(`/bands/${bandId}`, {}).expect(400);
+      await as(member).patch(`/bands/${bandId}`, { theme: 'any' }).expect(403);
     });
 
     it('lets a member leave', async () => {
@@ -231,6 +299,102 @@ describe('Bands, songs and setlists (e2e)', () => {
         .post('/songs', { bandId: band.id, title: 'Sneaky' })
         .expect(404);
       await as(bob).get(`/songs?bandId=${band.id}`).expect(404);
+    });
+
+    it('sets, copies and clears a theme, from a fixed list', async () => {
+      const erin = await signUp('Erin');
+      const song = (
+        await as(erin)
+          .post('/songs', { title: 'Hymn', theme: 'christian' })
+          .expect(201)
+      ).body;
+      expect(song.theme).toBe('christian');
+      await as(erin)
+        .post('/songs', { title: 'Nope', theme: 'jazz' })
+        .expect(400);
+
+      const band = (
+        await as(erin).post('/bands', { name: 'Erin Band' }).expect(201)
+      ).body;
+      const copy = (
+        await as(erin)
+          .post(`/songs/${song.id}/copy`, { bandId: band.id })
+          .expect(201)
+      ).body;
+      expect(copy.theme).toBe('christian');
+
+      const changed = (
+        await as(erin).patch(`/songs/${song.id}`, { theme: 'love' }).expect(200)
+      ).body;
+      expect(changed.theme).toBe('love');
+      const cleared = (
+        await as(erin).patch(`/songs/${song.id}`, { theme: null }).expect(200)
+      ).body;
+      expect(cleared.theme).toBeNull();
+    });
+
+    it('pages through songs in title order with limit and offset', async () => {
+      const dave = await signUp('Dave');
+      // Two songs share a title: the order must still be stable across pages.
+      for (const title of ['Echo', 'alpha', 'Delta', 'Bravo', 'Bravo']) {
+        await as(dave).post('/songs', { title }).expect(201);
+      }
+      const page = async (offset: number) =>
+        (
+          await as(dave)
+            .get(`/songs?library=all&limit=2&offset=${offset}`)
+            .expect(200)
+        ).body as { id: string; title: string }[];
+
+      const pages = [await page(0), await page(2), await page(4)];
+      expect(pages.map((p) => p.length)).toEqual([2, 2, 1]);
+      const all = pages.flat();
+      expect(all.map((s) => s.title)).toEqual([
+        'alpha',
+        'Bravo',
+        'Bravo',
+        'Delta',
+        'Echo',
+      ]);
+      expect(new Set(all.map((s) => s.id)).size).toBe(5);
+      expect(await page(6)).toEqual([]);
+
+      // Without a limit, everything comes back.
+      expect((await as(dave).get('/songs').expect(200)).body).toHaveLength(5);
+      await as(dave).get('/songs?limit=0').expect(400);
+      await as(dave).get('/songs?limit=101').expect(400);
+    });
+
+    it('lists personal and band songs together with library=all', async () => {
+      const carol = await signUp('Carol');
+      const band = (
+        await as(carol).post('/bands', { name: 'Carol Band' }).expect(201)
+      ).body;
+      await as(carol).post('/songs', { title: 'Mine' }).expect(201);
+      await as(carol)
+        .post('/songs', { bandId: band.id, title: 'Ours' })
+        .expect(201);
+      // Someone else's songs, personal and in a band Carol isn't in, stay out.
+      const other = (
+        await as(bob).post('/bands', { name: 'Bob Band' }).expect(201)
+      ).body;
+      await as(bob).post('/songs', { title: 'Bob solo' }).expect(201);
+      await as(bob)
+        .post('/songs', { bandId: other.id, title: 'Bob band tune' })
+        .expect(201);
+
+      const all = (await as(carol).get('/songs?library=all').expect(200)).body;
+      expect(all.map((s: { title: string }) => s.title)).toEqual([
+        'Mine',
+        'Ours',
+      ]);
+      // Without it, still just the personal library.
+      expect(
+        (await as(carol).get('/songs').expect(200)).body.map(
+          (s: { title: string }) => s.title,
+        ),
+      ).toEqual(['Mine']);
+      await as(carol).get(`/songs?library=all&bandId=${band.id}`).expect(400);
     });
   });
 
@@ -388,7 +552,34 @@ describe('Bands, songs and setlists (e2e)', () => {
           .expect(200)
       ).body;
       expect(found).toEqual([
-        expect.objectContaining({ id: songId, title: 'Anthem', key: 'C' }),
+        expect.objectContaining({
+          id: songId,
+          title: 'Anthem',
+          key: 'C',
+          writers: [],
+        }),
+      ]);
+
+      // Each song comes with its writers, and a writer's name finds it.
+      const credited = (
+        await as(owner)
+          .post('/songs', {
+            bandId,
+            title: 'Credited Tune',
+            writers: [{ name: 'Quillon Penwright' }],
+          })
+          .expect(201)
+      ).body;
+      const byWriter = (
+        await as(editorGuest)
+          .get(`/setlists/${setlistId}/library?q=penwright`)
+          .expect(200)
+      ).body;
+      expect(byWriter).toEqual([
+        expect.objectContaining({
+          id: credited.id,
+          writers: [expect.objectContaining({ name: 'Quillon Penwright' })],
+        }),
       ]);
       expect(
         (

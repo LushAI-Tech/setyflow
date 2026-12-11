@@ -1,5 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import { songKeys } from './songs'
+import type { SongCredit } from './writers'
 
 export type SetlistRole = 'viewer' | 'editor' | 'owner'
 export type SetlistStatus = 'draft' | 'ready' | 'performed'
@@ -45,6 +47,7 @@ export interface ItemSong {
   chart: string | null
   referenceUrl: string | null
   archivedAt: string | null
+  writers: SongCredit[]
 }
 
 export interface SetlistItem {
@@ -115,6 +118,8 @@ export interface SetlistInput {
 export interface NewItemInput {
   type: ItemType
   songId?: string
+  /** A catalog song: the library's copy is used, made first if needed (library members only). */
+  catalogSongId?: string
   title?: string
   key?: string
   bpm?: number
@@ -149,6 +154,7 @@ export const setlistKeys = {
   list: () => [...setlistKeys.all, 'list'] as const,
   detail: (id: string) => [...setlistKeys.all, 'detail', id] as const,
   shares: (id: string) => [...setlistKeys.all, 'shares', id] as const,
+  library: (id: string) => [...setlistKeys.all, 'library', id] as const,
 }
 
 export const setlistsQueryOptions = queryOptions({
@@ -214,10 +220,21 @@ export function useDuplicateSetlist(id: string) {
   })
 }
 
-export const useAddItem = (setlistId: string) =>
-  useSetlistWrite(setlistId, (input: NewItemInput) =>
-    api<Setlist>(`/setlists/${setlistId}/items`, { method: 'POST', body: input }),
-  )
+export function useAddItem(setlistId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: NewItemInput) => api<Setlist>(`/setlists/${setlistId}/items`, { method: 'POST', body: input }),
+    onSuccess: (setlist, input) => {
+      queryClient.setQueryData(setlistKeys.detail(setlistId), setlist)
+      void queryClient.invalidateQueries({ queryKey: setlistKeys.list() })
+      // A catalog add may have put a new song in the library.
+      if (input.catalogSongId) {
+        void queryClient.invalidateQueries({ queryKey: setlistKeys.library(setlistId) })
+        void queryClient.invalidateQueries({ queryKey: songKeys.lists() })
+      }
+    },
+  })
+}
 
 export const useRemoveItem = (setlistId: string) =>
   useSetlistWrite(setlistId, (itemId: string) =>
@@ -331,12 +348,13 @@ export interface LibrarySong {
   key: string | null
   bpm: number | null
   durationSec: number | null
+  writers: SongCredit[]
 }
 
 /** Songs an editor may add: the setlist's library (band or owner's), searched by `q`. */
 export const librarySearchQueryOptions = (setlistId: string, q: string) =>
   queryOptions({
-    queryKey: [...setlistKeys.all, 'library', setlistId, q] as const,
+    queryKey: [...setlistKeys.library(setlistId), q] as const,
     queryFn: () => api<LibrarySong[]>(`/setlists/${setlistId}/library${q ? `?q=${encodeURIComponent(q)}` : ''}`),
     placeholderData: keepPreviousData,
     staleTime: 10_000,

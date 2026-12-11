@@ -11,6 +11,7 @@ import {
   eq,
   exists,
   ilike,
+  inArray,
   isNotNull,
   isNull,
   or,
@@ -19,7 +20,7 @@ import {
 } from 'drizzle-orm';
 import { BandsService } from '../bands/bands.service.js';
 import { isForeignKeyViolation } from '../db/errors.js';
-import { songs, songWriters, writers } from '../db/schema.js';
+import { bandMembers, songs, songWriters, writers } from '../db/schema.js';
 import { containsPattern } from '../db/search.js';
 import type { Database, Song } from '../db/types.js';
 import { type SongCredit, WritersService } from '../writers/writers.service.js';
@@ -46,11 +47,30 @@ export class SongsService {
     private readonly writers: WritersService,
   ) {}
 
-  /** The library filter for `bandId` (band library) or the user's personal one. */
-  private async libraryFilter(userId: string, bandId?: string): Promise<SQL> {
+  /**
+   * The library filter for `bandId` (band library), `all` (the user's
+   * personal library plus every band they're in) or the user's personal one.
+   */
+  private async libraryFilter(
+    userId: string,
+    bandId?: string,
+    all = false,
+  ): Promise<SQL> {
     if (bandId) {
       await this.bands.requireRole(bandId, userId);
       return eq(songs.bandId, bandId);
+    }
+    if (all) {
+      return or(
+        eq(songs.ownerUserId, userId),
+        inArray(
+          songs.bandId,
+          this.db
+            .select({ bandId: bandMembers.bandId })
+            .from(bandMembers)
+            .where(eq(bandMembers.userId, userId)),
+        ),
+      )!;
     }
     return eq(songs.ownerUserId, userId);
   }
@@ -78,7 +98,9 @@ export class SongsService {
     userId: string,
     query: ListSongsQuery,
   ): Promise<SongWithWriters[]> {
-    const filters: SQL[] = [await this.libraryFilter(userId, query.bandId)];
+    const filters: SQL[] = [
+      await this.libraryFilter(userId, query.bandId, query.library === 'all'),
+    ];
     if (query.archived === 'active') filters.push(isNull(songs.archivedAt));
     if (query.archived === 'archived')
       filters.push(isNotNull(songs.archivedAt));
@@ -94,11 +116,15 @@ export class SongsService {
         )!,
       );
     }
-    const rows = await this.db
+    // The id breaks title ties, so pages never repeat or skip a song.
+    const ordered = this.db
       .select()
       .from(songs)
       .where(and(...filters))
-      .orderBy(asc(sql`lower(${songs.title})`));
+      .orderBy(asc(sql`lower(${songs.title})`), asc(songs.id));
+    const rows = query.limit
+      ? await ordered.limit(query.limit).offset(query.offset)
+      : await ordered;
     return this.withWriters(rows);
   }
 
@@ -206,10 +232,13 @@ export class SongsService {
           durationSec: source.durationSec,
           capo: source.capo,
           tuning: source.tuning,
+          theme: source.theme,
           chart: source.chart,
           referenceUrl: source.referenceUrl,
           tags: source.tags,
           notes: source.notes,
+          // Still the same catalog song, so "already in this library" checks see it.
+          catalogSongId: source.catalogSongId,
           ...(bandId ? { bandId } : { ownerUserId: userId }),
         })
         .returning();

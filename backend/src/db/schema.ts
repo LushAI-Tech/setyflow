@@ -36,6 +36,8 @@ export const users = pgTable(
     passwordHash: text('password_hash'),
     displayName: varchar('display_name', { length: 100 }).notNull(),
     avatarUrl: text('avatar_url'),
+    /** Storage key of an uploaded avatar, for deleting it when it's replaced. */
+    avatarKey: text('avatar_key'),
     lastLoginAt: timestamptz('last_login_at'),
     /** Can curate the global song catalog. Granted only with `yarn admin:grant <email>`. */
     isAdmin: boolean('is_admin').notNull().default(false),
@@ -125,6 +127,12 @@ export const itemLiveStatus = pgEnum('item_live_status', [
   'played',
   'skipped',
 ]);
+/** A song's theme. Adding one is a migration (`ALTER TYPE ... ADD VALUE`). */
+export const songThemes = ['christian', 'love', 'patriot', 'folk'] as const;
+export const songTheme = pgEnum('song_theme', songThemes);
+/** A band's themes: every song theme, plus `any` for a band that covers several. */
+export const bandThemes = [...songThemes, 'any'] as const;
+export const bandTheme = pgEnum('band_theme', bandThemes);
 
 /** `C`, `F#`, `Bb`, `Am`, `C#m`. */
 export const MUSICAL_KEY_PATTERN = '^[A-G](#|b)?m?$';
@@ -162,6 +170,11 @@ function musicChecks(
 export const bands = pgTable('bands', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: varchar('name', { length: 100 }).notNull(),
+  /** What the band plays; `any` (the default) for a band that covers several themes. */
+  theme: bandTheme('theme').notNull().default('any'),
+  /** The uploaded cover image: where it's served, and its storage key (for deleting it). */
+  coverImageUrl: text('cover_image_url'),
+  coverImageKey: text('cover_image_key'),
   createdBy: uuid('created_by').references(() => users.id, {
     onDelete: 'set null',
   }),
@@ -212,6 +225,8 @@ export const songs = pgTable(
     durationSec: integer('duration_sec'),
     capo: smallint('capo'),
     tuning: varchar('tuning', { length: 50 }),
+    /** What the song is about, for picking songs that suit an event. */
+    theme: songTheme('theme'),
     /** Lyrics and chords in ChordPro, written in `key`; the app transposes to the performed key. */
     chart: text('chart'),
     referenceUrl: text('reference_url'),
@@ -369,6 +384,27 @@ export const setlistItems = pgTable(
   ],
 );
 
+/**
+ * "Sync to conductor" in live mode: while a row exists, everyone in the
+ * setlist's live view follows `conductorUserId` to `currentItemId`.
+ */
+export const setlistLiveSync = pgTable('setlist_live_sync', {
+  setlistId: uuid('setlist_id')
+    .primaryKey()
+    .references(() => setlists.id, { onDelete: 'cascade' }),
+  conductorUserId: uuid('conductor_user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** Null until the conductor moves, or when the item is deleted. */
+  currentItemId: uuid('current_item_id').references(() => setlistItems.id, {
+    onDelete: 'set null',
+  }),
+  updatedAt: timestamptz('updated_at')
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
 /* ------------------------------------------------------------------ */
 /* Writers (authors / composers)                                       */
 /* ------------------------------------------------------------------ */
@@ -481,6 +517,8 @@ export const catalogSongs = pgTable(
     key: varchar('key', { length: 4 }),
     bpm: smallint('bpm'),
     timeSignature: varchar('time_signature', { length: 5 }),
+    /** Same choices as a library song's; copied to the library on add. */
+    theme: songTheme('theme'),
     durationSec: integer('duration_sec'),
     referenceUrl: text('reference_url'),
     publicDomain: boolean('public_domain').notNull().default(false),

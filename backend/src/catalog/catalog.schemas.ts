@@ -8,6 +8,7 @@ import {
   timeSignature,
   uuid,
 } from '../common/validation.js';
+import { songThemes } from '../db/schema.js';
 import { creditsSchema } from '../writers/writers.schemas.js';
 
 const year = z
@@ -25,6 +26,8 @@ const chart = z.string().max(100_000, 'Chart is too long');
 /** Search the published catalog (every signed-in user). */
 export const searchCatalogSchema = z.object({
   q: z.string().trim().max(100).optional(),
+  /** Only songs with this theme. */
+  theme: z.enum(songThemes, 'Pick one of the listed themes').optional(),
 });
 export type SearchCatalogQuery = z.infer<typeof searchCatalogSchema>;
 
@@ -60,6 +63,7 @@ export const createCatalogSongSchema = z
     key: musicalKey.optional(),
     bpm: bpm.optional(),
     timeSignature: timeSignature.optional(),
+    theme: z.enum(songThemes, 'Pick one of the listed themes').optional(),
     durationSec: durationSec.optional(),
     referenceUrl: referenceUrl.optional(),
     publicDomain: z.boolean().default(false),
@@ -79,6 +83,7 @@ export const updateCatalogSongSchema = z.object({
   key: clearable(musicalKey),
   bpm: clearable(bpm),
   timeSignature: clearable(timeSignature),
+  theme: clearable(z.enum(songThemes, 'Pick one of the listed themes')),
   durationSec: clearable(durationSec),
   referenceUrl: clearable(referenceUrl),
   publicDomain: z.boolean().optional(),

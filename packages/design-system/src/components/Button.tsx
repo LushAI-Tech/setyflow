@@ -1,21 +1,26 @@
 import type { ComponentProps, ReactNode } from "react";
 
-export type ButtonVariant = "primary" | "outline";
-export type ButtonSize = "sm" | "lg";
+export type ButtonVariant = "primary" | "outline" | "danger";
+export type ButtonSize = "xs" | "sm" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-full font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
   primary:
     "bg-white text-ink shadow-[0_10px_40px_-10px_rgba(255,255,255,0.6)] hover:scale-[1.03]",
   outline:
     "border border-white/50 text-white hover:border-white hover:bg-white/10",
+  /** For the action that destroys something, e.g. a confirm dialog's "Delete". */
+  danger:
+    "bg-ember text-white shadow-[0_10px_40px_-12px_rgba(255,106,61,0.7)] hover:bg-[#ff7d55]",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-10 px-5 text-sm",
-  lg: "h-13 px-7 text-base",
+  /** Compact, for actions repeated on every row of a list. Shrinks its icon to match. */
+  xs: "h-8 gap-1.5 px-3 text-xs [&_svg]:size-3.5",
+  sm: "h-10 gap-2 px-5 text-sm",
+  lg: "h-13 gap-2 px-7 text-base",
 };
 
 type StyleProps = {

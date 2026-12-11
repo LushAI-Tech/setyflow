@@ -1,0 +1,1 @@
+ALTER TABLE "catalog_songs" ADD COLUMN "theme" "song_theme";

@@ -1,6 +1,7 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { AuthSessionSync } from './components/AuthSessionSync'
+import { ConfirmProvider } from './components/ConfirmProvider'
 import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './components/RouteGuards'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { BandPage } from './pages/BandPage'
@@ -13,62 +14,74 @@ import { SignUpPage } from './pages/SignUpPage'
 import { SongPage } from './pages/SongPage'
 import { SongsPage } from './pages/SongsPage'
 
+/** `/songs…` became `/my-songs…` and `/bands…` `/my-bands…`: keep the rest of the path and the query (`?band=`, `?writer=`). */
+function RenamedRouteRedirect() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to={pathname.replace(/^\/(songs|bands)/, '/my-$1') + search + hash} replace />
+}
+
 function App() {
   return (
     <BrowserRouter>
       {/* Loads /auth/me and mirrors the user into the zustand auth store. */}
       <AuthSessionSync />
-      <Routes>
-        {/* Signed-in app, inside the header/nav shell. */}
-        <Route
-          element={
-            <RequireAuth>
-              <AppShell />
-            </RequireAuth>
-          }
-        >
-          <Route index element={<SetlistsPage />} />
-          <Route path="setlists/:setlistId" element={<SetlistPage />} />
-          <Route path="songs" element={<SongsPage />} />
-          <Route path="songs/:songId" element={<SongPage />} />
-          <Route path="bands" element={<BandsPage />} />
-          <Route path="bands/:bandId" element={<BandPage />} />
+      <ConfirmProvider>
+        <Routes>
+          {/* Signed-in app, inside the header/nav shell. */}
           <Route
-            path="admin/catalog"
             element={
-              <RequireAdmin>
-                <AdminCatalogPage />
-              </RequireAdmin>
+              <RequireAuth>
+                <AppShell />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<SetlistsPage />} />
+            <Route path="setlists/:setlistId" element={<SetlistPage />} />
+            <Route path="my-songs" element={<SongsPage />} />
+            <Route path="my-songs/:songId" element={<SongPage />} />
+            {/* Old addresses (bookmarks, history) still land on the right page. */}
+            <Route path="songs/*" element={<RenamedRouteRedirect />} />
+            <Route path="my-bands" element={<BandsPage />} />
+            <Route path="my-bands/:bandId" element={<BandPage />} />
+            {/* Old links. */}
+            <Route path="bands/*" element={<RenamedRouteRedirect />} />
+            <Route
+              path="admin/catalog"
+              element={
+                <RequireAdmin>
+                  <AdminCatalogPage />
+                </RequireAdmin>
+              }
+            />
+          </Route>
+          {/* Live mode is full screen: no shell. */}
+          <Route
+            path="/setlists/:setlistId/live"
+            element={
+              <RequireAuth>
+                <LivePage />
+              </RequireAuth>
             }
           />
-        </Route>
-        {/* Live mode is full screen: no shell. */}
-        <Route
-          path="/setlists/:setlistId/live"
-          element={
-            <RequireAuth>
-              <LivePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <RedirectIfAuthenticated>
-              <LoginPage />
-            </RedirectIfAuthenticated>
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            <RedirectIfAuthenticated>
-              <SignUpPage />
-            </RedirectIfAuthenticated>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route
+            path="/login"
+            element={
+              <RedirectIfAuthenticated>
+                <LoginPage />
+              </RedirectIfAuthenticated>
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <RedirectIfAuthenticated>
+                <SignUpPage />
+              </RedirectIfAuthenticated>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ConfirmProvider>
     </BrowserRouter>
   )
 }

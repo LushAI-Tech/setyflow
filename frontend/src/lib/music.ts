@@ -12,6 +12,20 @@ const FLAT_KEYS = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Dm', 'Gm', 'Cm', 
 export const KEY_PATTERN = /^[A-G](#|b)?m?$/
 
 /** Every key, for pickers: majors then minors, in the usual spelling. */
+/**
+ * Time signatures for pickers, most common first: 4/4, 2/4 and 3/4, then the
+ * rest roughly by how often songs use them.
+ */
+export const TIME_SIGNATURES = ['4/4', '2/4', '3/4', '6/8', '2/2', '12/8', '5/4', '7/8', '9/8', '6/4', '5/8', '7/4', '3/8', '3/2']
+
+/**
+ * The time signatures to offer for a song: the common list, plus the song's
+ * own if it's something else (an import or an older entry), so editing never drops it.
+ */
+export function timeSignatureOptions(current: string): string[] {
+  return current && !TIME_SIGNATURES.includes(current) ? [...TIME_SIGNATURES, current] : TIME_SIGNATURES
+}
+
 export const ALL_KEYS = [
   ...['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
   ...['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'],

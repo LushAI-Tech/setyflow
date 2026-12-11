@@ -1,10 +1,22 @@
 import { z } from 'zod';
 import { text } from '../common/validation.js';
+import { bandThemes } from '../db/schema.js';
 
-export const createBandSchema = z.object({ name: text(100, 'Band name') });
+const theme = z.enum(bandThemes, 'Pick one of the listed themes');
+
+/** `theme` defaults to `any`, for a band that covers several themes. */
+export const createBandSchema = z.object({
+  name: text(100, 'Band name'),
+  theme: theme.default('any'),
+});
 export type CreateBandDto = z.infer<typeof createBandSchema>;
 
-export const updateBandSchema = z.object({ name: text(100, 'Band name') });
+/** Omit a field to keep it. */
+export const updateBandSchema = z
+  .object({ name: text(100, 'Band name').optional(), theme: theme.optional() })
+  .refine((v) => v.name !== undefined || v.theme !== undefined, {
+    message: 'Change the name or the theme',
+  });
 export type UpdateBandDto = z.infer<typeof updateBandSchema>;
 
 /** `owner` is never assigned through the API (ownership transfer is a later feature). */

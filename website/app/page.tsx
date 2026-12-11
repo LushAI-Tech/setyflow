@@ -2,17 +2,10 @@ import {
   Button,
   GlowRing,
   GradientBackground,
-  Logo,
   StoreBadge,
 } from "@setlist/design-system";
-
-const navLinks = [
-  { label: "Home", href: "#" },
-  { label: "Features", href: "#features" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Bands", href: "#bands" },
-  { label: "FAQ", href: "#faq" },
-];
+import { SiteHeader } from "./components/SiteHeader";
+import { siteConfig } from "./lib/config";
 
 const stats = [
   { value: "30", label: "Day free trial", icon: StarCircleIcon },
@@ -34,33 +27,7 @@ export default function Home() {
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-ink text-white">
       <GradientBackground />
 
-      {/* Navigation */}
-      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-6 lg:px-12">
-        <a href="#" aria-label="Setlist home">
-          <Logo />
-        </a>
-
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="text-sm font-medium uppercase tracking-wide text-white/85 transition-colors hover:text-white"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block">
-            <Button href="#login" variant="outline">
-              Log in
-            </Button>
-          </div>
-          <Button href="#get-started">Get Started</Button>
-        </div>
-      </header>
+      <SiteHeader current="/" />
 
       {/* Hero */}
       <section className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-6 pt-8 pb-12 lg:grid-cols-2 lg:px-12 lg:pt-0">
@@ -87,7 +54,7 @@ export default function Home() {
               Build Your First Setlist
             </Button>
             <Button
-              href="#how-it-works"
+              href="/how-it-works"
               variant="outline"
               size="lg"
               icon={<PlayIcon />}
@@ -96,8 +63,8 @@ export default function Home() {
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <StoreBadge platform="ios" />
-            <StoreBadge platform="android" />
+            <StoreBadge platform="ios" href={siteConfig.appStoreUrl} />
+            <StoreBadge platform="android" href={siteConfig.playStoreUrl} />
           </div>
         </div>
       </section>

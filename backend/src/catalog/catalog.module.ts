@@ -20,5 +20,6 @@ import { CatalogNormalizer, SongSource } from './song-source.js';
     { provide: SongSource, useClass: MusicBrainzSource },
     { provide: CatalogNormalizer, useClass: ClaudeCatalogNormalizer },
   ],
+  exports: [CatalogService],
 })
 export class CatalogModule {}

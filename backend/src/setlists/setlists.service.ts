@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import {
   asc,
   desc,
   eq,
+  exists,
   gte,
   ilike,
   inArray,
@@ -18,6 +20,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { BandsService } from '../bands/bands.service.js';
+import { CatalogService } from '../catalog/catalog.service.js';
 import { isUniqueViolation } from '../db/errors.js';
 import { containsPattern } from '../db/search.js';
 import {
@@ -27,10 +30,13 @@ import {
   setlists,
   setlistShares,
   songs,
+  songWriters,
   users,
+  writers,
 } from '../db/schema.js';
 import type { Database, Setlist, SetlistItem, Song } from '../db/types.js';
 import { UsersRepository } from '../users/users.repository.js';
+import { type SongCredit, WritersService } from '../writers/writers.service.js';
 import {
   roleFromBand,
   SetlistAccess,
@@ -49,6 +55,7 @@ import {
   type UpdateSetlistDto,
   type UpdateShareDto,
 } from './setlists.schemas.js';
+import { effectiveStatus, today } from './setlist-status.js';
 
 /** How the user reaches a setlist in "my setlists". */
 export type SetlistSource = 'personal' | 'band' | 'shared';
@@ -68,7 +75,10 @@ const songColumns = {
   referenceUrl: songs.referenceUrl,
   archivedAt: songs.archivedAt,
 };
-type ItemSong = Pick<Song, keyof typeof songColumns>;
+/** An item's library song, with its writing credits. */
+type ItemSong = Pick<Song, keyof typeof songColumns> & {
+  writers: SongCredit[];
+};
 
 /** An item with its library song and the values to perform (override, else song default). */
 function withEffective(item: SetlistItem, song: ItemSong | null) {
@@ -148,7 +158,9 @@ export class SetlistsService {
     @InjectDrizzle() private readonly db: Database,
     private readonly access: SetlistAccess,
     private readonly bands: BandsService,
+    private readonly catalog: CatalogService,
     private readonly users: UsersRepository,
+    private readonly writers: WritersService,
   ) {}
 
   /* ---------------- setlists ---------------- */
@@ -198,6 +210,7 @@ export class SetlistsService {
         desc(setlists.updatedAt),
       );
 
+    const on = today();
     return rows.map(({ setlist, bandName, itemCount }) => {
       const own: SetlistRole | null =
         setlist.ownerUserId === userId
@@ -212,6 +225,7 @@ export class SetlistsService {
         : 'shared';
       return {
         ...setlist,
+        status: effectiveStatus(setlist, on),
         bandName,
         itemCount,
         myRole: strongest([own, ...(shareRoles.get(setlist.id) ?? [])])!,
@@ -250,6 +264,7 @@ export class SetlistsService {
       : [];
     return {
       ...setlist,
+      status: effectiveStatus(setlist),
       band: band ?? null,
       myRole: role,
       items,
@@ -326,8 +341,15 @@ export class SetlistsService {
       .leftJoin(songs, eq(songs.id, setlistItems.songId))
       .where(eq(setlistItems.setlistId, setlistId))
       .orderBy(asc(setlistItems.position));
+    const songIds = [
+      ...new Set(rows.flatMap(({ song }) => (song?.id ? [song.id] : []))),
+    ];
+    const credits = await this.writers.creditsFor(songIds);
     return rows.map(({ item, song }) =>
-      withEffective(item, song?.id ? song : null),
+      withEffective(
+        item,
+        song?.id ? { ...song, writers: credits.get(song.id) ?? [] } : null,
+      ),
     );
   }
 
@@ -353,10 +375,26 @@ export class SetlistsService {
     if (q) {
       const pattern = containsPattern(q);
       filters.push(
-        or(ilike(songs.title, pattern), ilike(songs.artist, pattern))!,
+        or(
+          ilike(songs.title, pattern),
+          ilike(songs.artist, pattern),
+          // Writers are shown under each title, so they're searched too.
+          exists(
+            this.db
+              .select({ one: sql`1` })
+              .from(songWriters)
+              .innerJoin(writers, eq(writers.id, songWriters.writerId))
+              .where(
+                and(
+                  eq(songWriters.songId, songs.id),
+                  ilike(writers.name, pattern),
+                ),
+              ),
+          ),
+        )!,
       );
     }
-    return this.db
+    const rows = await this.db
       .select({
         id: songs.id,
         title: songs.title,
@@ -369,6 +407,8 @@ export class SetlistsService {
       .where(and(...filters))
       .orderBy(asc(sql`lower(${songs.title})`))
       .limit(25);
+    const credits = await this.writers.creditsFor(rows.map((r) => r.id));
+    return rows.map((r) => ({ ...r, writers: credits.get(r.id) ?? [] }));
   }
 
   /** A song from the setlist owner's library (band or personal), not archived. */
@@ -387,12 +427,44 @@ export class SetlistsService {
       );
   }
 
+  /**
+   * 403 unless the user may add songs to the setlist's library (a member of
+   * its band, or the personal owner). Guest editors use the library, but
+   * don't get to grow it.
+   */
+  private async requireLibraryAccess(setlist: Setlist, userId: string) {
+    const allowed = setlist.bandId
+      ? !!(await this.bands.roleOf(setlist.bandId, userId))
+      : setlist.ownerUserId === userId;
+    if (!allowed) {
+      throw new ForbiddenException(
+        "catalogSongId: Only people who use this setlist's song library can add catalog songs to it",
+      );
+    }
+  }
+
+  /**
+   * Adds an item. A `catalogSongId` puts the library's copy of that catalog
+   * song in the setlist, copying it into the library first if needed.
+   */
   async addItem(setlistId: string, userId: string, dto: CreateItemDto) {
     const { setlist } = await this.access.require(setlistId, userId, 'editor');
     if (dto.songId) await this.assertSongInLibrary(setlist, dto.songId);
-    const { position: wanted, ...fields } = dto;
+    if (dto.catalogSongId) await this.requireLibraryAccess(setlist, userId);
+    const { position: wanted, catalogSongId, ...fields } = dto;
 
     await this.db.transaction(async (tx) => {
+      if (catalogSongId) {
+        const song = await this.catalog.librarySongFor(
+          catalogSongId,
+          setlist.bandId
+            ? { bandId: setlist.bandId }
+            : { ownerUserId: setlist.ownerUserId! },
+          userId,
+          tx,
+        );
+        fields.songId = song.id;
+      }
       // Serialize writers to this setlist's order.
       await tx.execute(
         sql`select id from ${setlists} where id = ${setlistId} for update`,

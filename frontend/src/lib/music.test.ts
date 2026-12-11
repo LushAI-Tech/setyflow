@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatDuration,
+  TIME_SIGNATURES,
+  timeSignatureOptions,
   formatLength,
   parseChordPro,
   parseDuration,
@@ -109,5 +111,18 @@ describe('durations', () => {
     expect(parseDuration('')).toBeNull()
     expect(parseDuration('4:75')).toBeUndefined()
     expect(parseDuration('abc')).toBeUndefined()
+  })
+})
+
+describe('timeSignatureOptions', () => {
+  it('lists the common ones first', () => {
+    expect(TIME_SIGNATURES.slice(0, 3)).toEqual(['4/4', '2/4', '3/4'])
+    expect(new Set(TIME_SIGNATURES).size).toBe(TIME_SIGNATURES.length)
+    expect(timeSignatureOptions('')).toEqual(TIME_SIGNATURES)
+    expect(timeSignatureOptions('6/8')).toEqual(TIME_SIGNATURES)
+  })
+
+  it("keeps a song's unusual signature on offer", () => {
+    expect(timeSignatureOptions('11/8')).toEqual([...TIME_SIGNATURES, '11/8'])
   })
 })

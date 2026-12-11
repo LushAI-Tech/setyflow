@@ -17,7 +17,7 @@ export class CatalogController {
 
   @Get()
   search(@Query({ schema: searchCatalogSchema }) query: SearchCatalogQuery) {
-    return this.catalog.search(query.q);
+    return this.catalog.search(query.q, query.theme);
   }
 
   /** Adds the song to your personal library, or a band's (`bandId`). 201 with the new song. */

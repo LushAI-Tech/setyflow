@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Badge, Button } from '@setlist/design-system'
-import { songQueryOptions, useDeleteSong, useUpdateSong } from '../api/songs'
+import { songQueryOptions, songThemeLabel, useDeleteSong, useUpdateSong } from '../api/songs'
 import { PageHeader } from '../components/AppShell'
 import { ChordChart, TransposeControl } from '../components/ChordChart'
 import { ArchiveIcon, CopyIcon, EditIcon, TrashIcon, UndoIcon } from '../components/icons'
@@ -13,6 +13,7 @@ import { ApiError } from '../lib/api'
 import { formatDuration } from '../lib/music'
 import { Credits } from '../components/Credits'
 import { CopySongDialog } from '../components/CopySongDialog'
+import { useConfirm } from '../lib/use-confirm'
 
 export function SongPage() {
   const { songId = '' } = useParams()
@@ -22,12 +23,13 @@ export function SongPage() {
   const [viewKey, setViewKey] = useState<string | null>(null)
   const update = useUpdateSong()
   const remove = useDeleteSong()
+  const confirm = useConfirm()
   const navigate = useNavigate()
 
   if (song.isPending) return <PageLoading />
   if (song.isError) return <PageError error={song.error} retry={() => song.refetch()} notFoundLabel="song" />
   const s = song.data
-  const libraryLink = s.bandId ? `/songs?band=${s.bandId}` : '/songs'
+  const libraryLink = `/my-songs?band=${s.bandId ?? 'personal'}`
   const inUse = remove.error instanceof ApiError && remove.error.status === 409
 
   const facts: [string, string | number | null][] = [
@@ -41,11 +43,12 @@ export function SongPage() {
 
   return (
     <>
-      <BackLink to={libraryLink}>Songs</BackLink>
+      <BackLink to={libraryLink}>My Songs</BackLink>
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-3">
             {s.title}
+            {s.theme && <Badge tone="gold">{songThemeLabel(s.theme)}</Badge>}
             {s.archivedAt && <Badge>Archived</Badge>}
           </span>
         }
@@ -77,8 +80,8 @@ export function SongPage() {
               variant="outline"
               icon={<TrashIcon />}
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete “${s.title}”? This can’t be undone.`)) {
+              onClick={async () => {
+                if (await confirm({ title: `Delete “${s.title}”?`, description: 'This can’t be undone.', confirmLabel: 'Delete song' })) {
                   remove.mutate(s.id, { onSuccess: () => navigate(libraryLink, { replace: true }) })
                 }
               }}
