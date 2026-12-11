@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Badge, Button } from '@setlist/design-system'
+import { Alert, Badge, Button, buttonClasses } from '@setlist/design-system'
 import { songQueryOptions, songThemeLabel, useDeleteSong, useUpdateSong } from '../api/songs'
 import { PageHeader } from '../components/AppShell'
 import { ChordChart, TransposeControl } from '../components/ChordChart'
@@ -122,15 +122,24 @@ export function SongPage() {
         <section className="min-w-0 rounded-3xl border border-white/10 bg-black/15 p-5 sm:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-medium">Chart</h2>
-            {s.chart && s.key && <TransposeControl baseKey={s.key} value={viewKey ?? s.key} onChange={setViewKey} />}
+            <div className="flex flex-wrap items-center gap-2">
+              {s.chart && s.key && <TransposeControl baseKey={s.key} value={viewKey ?? s.key} onChange={setViewKey} />}
+              <Link to={`/my-songs/${s.id}/chart`} className={buttonClasses({ variant: 'outline', size: 'sm' })}>
+                <EditIcon size={16} /> Edit in Chart Editor
+              </Link>
+            </div>
           </div>
           {s.chart ? (
             <ChordChart source={s.chart} fromKey={s.key} toKey={viewKey ?? s.key} />
           ) : (
             <p className="text-white/60">
               No chart yet.{' '}
+              <Link to={`/my-songs/${s.id}/chart`} className="text-violet hover:underline">
+                Write it in the Chart Editor
+              </Link>{' '}
+              or{' '}
               <button type="button" className="text-violet hover:underline" onClick={() => setEditing(true)}>
-                Add lyrics and chords
+                paste it as text
               </button>
             </p>
           )}

@@ -148,6 +148,19 @@ export function useCreateSong() {
 }
 
 /** Also archives/restores with `{ archived }`. Setlists show song data, so they refresh too. */
+/** Replaces a catalog-added song's details with the catalog's current ones. */
+export function useSyncSongFromCatalog() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<Song>(`/songs/${id}/sync-catalog`, { method: 'POST', body: {} }),
+    onSuccess: (song) => {
+      queryClient.setQueryData(songKeys.detail(song.id), song)
+      void queryClient.invalidateQueries({ queryKey: songKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: ['setlists', 'detail'] })
+    },
+  })
+}
+
 export function useUpdateSong() {
   const queryClient = useQueryClient()
   return useMutation({

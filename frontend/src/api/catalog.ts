@@ -67,6 +67,7 @@ export const catalogKeys = {
   search: (q: string, theme?: SongTheme) => [...catalogKeys.all, 'search', q, theme ?? 'all'] as const,
   admin: ['admin', 'catalog'] as const,
   adminList: (status: CatalogStatus, q: string) => [...catalogKeys.admin, 'list', status, q] as const,
+  adminSong: (id: string) => [...catalogKeys.admin, 'song', id] as const,
   summary: () => [...catalogKeys.admin, 'summary'] as const,
   imports: () => [...catalogKeys.admin, 'imports'] as const,
 }
@@ -111,6 +112,13 @@ export const adminCatalogQueryOptions = (status: CatalogStatus, q: string) =>
       return api<AdminCatalogSong[]>(`/admin/catalog?${search}`)
     },
     placeholderData: keepPreviousData,
+  })
+
+/** One catalog entry, whatever its status. */
+export const adminCatalogSongQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: catalogKeys.adminSong(id),
+    queryFn: () => api<AdminCatalogSong>(`/admin/catalog/${id}`),
   })
 
 export const catalogSummaryQueryOptions = queryOptions({

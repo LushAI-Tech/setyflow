@@ -72,6 +72,7 @@ export const useSetLivePosition = (setlistId: string) =>
  * view is open, reconnecting whenever it drops (the server also ends it every
  * 15 minutes); the state comes again on each connect. Returns whether the
  * stream is connected, so a follower can tell their screen may be behind.
+ * An `items` event (a key changed, a song marked played) reloads the setlist.
  */
 export function useLiveSyncStream(setlistId: string): boolean {
   const queryClient = useQueryClient()
@@ -79,7 +80,10 @@ export function useLiveSyncStream(setlistId: string): boolean {
   useEffect(() => {
     if (!setlistId) return
     return openEventStream(apiUrl(`/setlists/${setlistId}/live/sync/events`), {
-      on: { sync: (data) => queryClient.setQueryData(liveSyncKeys.state(setlistId), JSON.parse(data) as LiveSyncState) },
+      on: {
+        sync: (data) => queryClient.setQueryData(liveSyncKeys.state(setlistId), JSON.parse(data) as LiveSyncState),
+        items: () => void queryClient.invalidateQueries({ queryKey: setlistKeys.detail(setlistId) }),
+      },
       onStatus: setConnected,
     })
   }, [setlistId, queryClient])

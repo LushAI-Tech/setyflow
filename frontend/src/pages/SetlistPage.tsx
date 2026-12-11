@@ -97,9 +97,6 @@ export function SetlistPage() {
         actionsAt="below"
         actions={
           <>
-            <Link to={`/setlists/${setlist.id}/live`} className={buttonClasses({})}>
-              <PlayIcon size={16} /> Live mode
-            </Link>
             {/* Draft → Ready → Performed in one tap; a setlist turns Performed by itself once its date has passed. */}
             {editable && setlist.status !== 'performed' && (
               <Button
@@ -117,24 +114,6 @@ export function SetlistPage() {
             {editable && (
               <Button variant="outline" icon={<EditIcon size={16} />} onClick={() => setOpen({ kind: 'details' })}>
                 Details
-              </Button>
-            )}
-            {editable && marked > 0 && (
-              <Button
-                variant="outline"
-                icon={<UndoIcon size={16} />}
-                disabled={reset.isPending}
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: 'Reset played songs?',
-                    description: `${marked} ${marked === 1 ? 'item is' : 'items are'} marked played or skipped. They all go back to not played yet, so you can run the show again.`,
-                    confirmLabel: 'Reset',
-                    tone: 'default',
-                  })
-                  if (ok) reset.mutate()
-                }}
-              >
-                Reset played
               </Button>
             )}
             {isOwner && (
@@ -174,7 +153,34 @@ export function SetlistPage() {
       {setlist.notes && <p className="-mt-4 mb-6 max-w-3xl whitespace-pre-wrap text-white/70">{setlist.notes}</p>}
       {actionError && <Alert className="mb-6">{errorMessage(actionError)}</Alert>}
 
-      <SummaryBar setlist={setlist} />
+      <SummaryBar
+        setlist={setlist}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {editable && marked > 0 && (
+              <Button
+                variant="outline"
+                icon={<UndoIcon size={16} />}
+                disabled={reset.isPending}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'Reset played songs?',
+                    description: `${marked} ${marked === 1 ? 'item is' : 'items are'} marked played or skipped. They all go back to not played yet, so you can run the show again.`,
+                    confirmLabel: 'Reset',
+                    tone: 'default',
+                  })
+                  if (ok) reset.mutate()
+                }}
+              >
+                Reset played
+              </Button>
+            )}
+            <Link to={`/setlists/${setlist.id}/live`} className={buttonClasses({})}>
+              <PlayIcon size={16} /> Live mode
+            </Link>
+          </div>
+        }
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-label="Running order">

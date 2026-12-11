@@ -32,7 +32,12 @@ import {
   users,
 } from '../db/schema.js';
 import type { Database, Setlist } from '../db/types.js';
-import { LiveSyncHub, type LiveSyncState } from './live-sync.hub.js';
+import {
+  isItemsChanged,
+  LiveSyncHub,
+  type LiveMessage,
+  type LiveSyncState,
+} from './live-sync.hub.js';
 import { SetlistAccess } from './setlist-access.service.js';
 import type { StartLiveSyncDto } from './setlists.schemas.js';
 
@@ -167,16 +172,22 @@ export class LiveSyncService {
       // the read is dropped if a change already arrived.
       let changed = false;
       const changes = this.hub.changes(setlistId).pipe(
-        tap(() => (changed = true)),
-        concatMap(async (state) =>
-          (await this.access.roleOf(setlist, userId)) ? state : REVOKED,
+        tap((m) => {
+          if (!isItemsChanged(m)) changed = true;
+        }),
+        concatMap(async (m) =>
+          (await this.access.roleOf(setlist, userId)) ? m : REVOKED,
         ),
       );
       const current = from(this.state(setlistId)).pipe(filter(() => !changed));
       // One subscription, shared: it ends when access is revoked.
       const states = merge(changes, current).pipe(
-        takeWhile((s): s is LiveSyncState => s !== REVOKED),
-        map((state): MessageEvent => ({ type: 'sync', data: state })),
+        takeWhile((m): m is LiveMessage => m !== REVOKED),
+        map((m): MessageEvent =>
+          isItemsChanged(m)
+            ? { type: 'items', data: '' }
+            : { type: 'sync', data: m },
+        ),
         share(),
       );
       const statesDone = states.pipe(ignoreElements(), endWith(true));

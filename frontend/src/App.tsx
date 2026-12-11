@@ -4,6 +4,8 @@ import { AuthSessionSync } from './components/AuthSessionSync'
 import { ConfirmProvider } from './components/ConfirmProvider'
 import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './components/RouteGuards'
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
+import { AdminCatalogSongPage } from './pages/AdminCatalogSongPage'
+import { AdminCatalogChartPage } from './pages/AdminCatalogChartPage'
 import { BandPage } from './pages/BandPage'
 import { BandsPage } from './pages/BandsPage'
 import { LivePage } from './pages/LivePage'
@@ -12,6 +14,7 @@ import { SetlistPage } from './pages/SetlistPage'
 import { SetlistsPage } from './pages/SetlistsPage'
 import { SignUpPage } from './pages/SignUpPage'
 import { SongPage } from './pages/SongPage'
+import { ChartEditorPage } from './pages/ChartEditorPage'
 import { SongsPage } from './pages/SongsPage'
 
 /** `/songs…` became `/my-songs…` and `/bands…` `/my-bands…`: keep the rest of the path and the query (`?band=`, `?writer=`). */
@@ -39,6 +42,7 @@ function App() {
             <Route path="setlists/:setlistId" element={<SetlistPage />} />
             <Route path="my-songs" element={<SongsPage />} />
             <Route path="my-songs/:songId" element={<SongPage />} />
+            <Route path="my-songs/:songId/chart" element={<ChartEditorPage />} />
             {/* Old addresses (bookmarks, history) still land on the right page. */}
             <Route path="songs/*" element={<RenamedRouteRedirect />} />
             <Route path="my-bands" element={<BandsPage />} />
@@ -50,6 +54,22 @@ function App() {
               element={
                 <RequireAdmin>
                   <AdminCatalogPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="admin/catalog/:catalogSongId"
+              element={
+                <RequireAdmin>
+                  <AdminCatalogSongPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="admin/catalog/:catalogSongId/chart"
+              element={
+                <RequireAdmin>
+                  <AdminCatalogChartPage />
                 </RequireAdmin>
               }
             />

@@ -17,7 +17,7 @@ import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CoffeeIco
 import { PageError, PageLoading } from '../components/QueryStates'
 import { errorMessage } from '../lib/errors'
 import { itemTitle, songNumbers } from '../components/setlist/item-utils'
-import { formatDuration, formatLength } from '../lib/music'
+import { formatDuration, formatLength, semitonesBetween, transposeKey } from '../lib/music'
 import { useConfirm } from '../lib/use-confirm'
 import { useAuthStore } from '../stores/auth-store'
 
@@ -72,7 +72,11 @@ export function LivePage() {
   const [following, setFollowing] = useState(true)
   const [handingOver, setHandingOver] = useState(false)
 
-  const items = useMemo(() => query.data?.items ?? [], [query.data])
+  // Sets and the encore head the songs after them; they're not stops, so
+  // Previous/Next, Played and the conductor go from song to song.
+  const allItems = useMemo(() => query.data?.items ?? [], [query.data])
+  const items = useMemo(() => allItems.filter((i) => !isMarker(i)), [allItems])
+  const sections = useMemo(() => sectionsOf(allItems), [allItems])
   const syncState = sync.data
   const syncOn = !!syncState?.active
   const conducting = syncOn && !!me && syncState?.conductor?.id === me.id
@@ -140,7 +144,6 @@ export function LivePage() {
   const songTotal = numbers.size
   const played = items.filter((i) => i.type === 'song' && i.liveStatus === 'played').length
   const next = items[current + 1]
-  const afterEncore = items.findIndex((i) => i.type === 'encore')
 
   return (
     <LiveFrame>
@@ -154,7 +157,6 @@ export function LivePage() {
           <div className="flex min-w-0 items-center gap-1.5 text-sm text-white/55 tabular-nums">
             <span className="shrink-0">
               {played}/{songTotal} played
-              {afterEncore >= 0 && current > afterEncore && <span className="ml-1 text-gold">· Encore</span>}
             </span>
             {next && (
               <>
@@ -287,7 +289,7 @@ export function LivePage() {
 
       {/* Portrait: tiles in a row above the song. Landscape (laptops, desktops, phones sideways): a column on the left. */}
       <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
-        <SongTiles items={items} current={current} numbers={numbers} onSelect={go} />
+        <SongTiles items={allItems} currentId={item?.id} numbers={numbers} onSelect={(id) => go(items.findIndex((i) => i.id === id))} />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {(update.error ?? startSync.error ?? stopSync.error ?? setPosition.error) && (
@@ -297,7 +299,15 @@ export function LivePage() {
           )}
 
           <main className="flex-1 overflow-y-auto px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pt-10 sm:pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-            {item ? <CurrentItem item={item} number={numbers.get(item.id)} showChart={showChart} /> : <p className="text-white/60">This setlist is empty.</p>}
+            {item ? (
+              <CurrentItem
+                item={item}
+                number={numbers.get(item.id)}
+                section={sections.get(item.id)}
+                showChart={showChart}
+                onKeyChange={item.type === 'song' && editable && (!syncOn || conducting) ? (key) => update.mutate({ itemId: item.id, key }) : undefined}
+              />
+            ) : <p className="text-white/60">This setlist is empty.</p>}
           </main>
         </div>
       </div>
@@ -306,24 +316,40 @@ export function LivePage() {
   )
 }
 
+/** Set dividers and the encore: headings for the songs after them, not stops. */
+const isMarker = (item: SetlistItem) => item.type === 'set_divider' || item.type === 'encore'
+
+type Section = { name: string; encore: boolean }
+
+/** The set (or encore) each item is in: the last set divider or encore before it. */
+function sectionsOf(items: SetlistItem[]): Map<string, Section> {
+  const sections = new Map<string, Section>()
+  let section: Section | null = null
+  for (const item of items) {
+    if (isMarker(item)) section = { name: itemTitle(item), encore: item.type === 'encore' }
+    else if (section) sections.set(item.id, section)
+  }
+  return sections
+}
+
 /**
  * The running order as a row of tiles, scrolling sideways from the left: a
- * song's title and writers (or the label of a break, set or note). Tap one to
- * show it; the current one is highlighted and kept in view.
+ * song's title and writers (or the label of a break or note), grouped under
+ * their set or the encore. Tap a tile to show it; the current one is
+ * highlighted and kept in view. Set and encore names are headings only.
  */
 function SongTiles({
   items,
-  current,
+  currentId,
   numbers,
   onSelect,
 }: {
   items: SetlistItem[]
-  current: number
+  currentId: string | undefined
   numbers: Map<string, number>
-  onSelect: (index: number) => void
+  onSelect: (itemId: string) => void
 }) {
   const tiles = useRef(new Map<string, HTMLButtonElement>())
-  const currentId = items[current]?.id
   // Follow the current item, but only when it changes (not on every 15 s refetch).
   useEffect(() => {
     if (currentId) tiles.current.get(currentId)?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
@@ -331,22 +357,22 @@ function SongTiles({
 
   if (!items.length) return null
 
-  // Each set divider starts a group holding the items after it, up to the next divider.
-  const groups: { divider: { it: SetlistItem; i: number } | null; members: { it: SetlistItem; i: number }[] }[] = []
-  items.forEach((it, i) => {
-    if (it.type === 'set_divider') groups.push({ divider: { it, i }, members: [] })
+  // Each set divider or encore starts a group holding the items after it, up to the next one.
+  const groups: { marker: SetlistItem | null; members: SetlistItem[] }[] = []
+  for (const it of items) {
+    if (isMarker(it)) groups.push({ marker: it, members: [] })
     else {
-      if (!groups.length) groups.push({ divider: null, members: [] })
-      groups[groups.length - 1].members.push({ it, i })
+      if (!groups.length) groups.push({ marker: null, members: [] })
+      groups[groups.length - 1].members.push(it)
     }
-  })
+  }
   const register = (id: string) => (el: HTMLButtonElement | null) => {
     if (el) tiles.current.set(id, el)
     else tiles.current.delete(id)
   }
 
-  const tile = ({ it, i }: { it: SetlistItem; i: number }) => {
-    const active = i === current
+  const tile = (it: SetlistItem) => {
+    const active = it.id === currentId
     const song = it.type === 'song'
     const credit = it.song ? writerNames(it.song.writers) || it.song.artist : null
     return (
@@ -356,7 +382,7 @@ function SongTiles({
         type="button"
         aria-current={active ? 'step' : undefined}
         aria-label={`Go to ${itemTitle(it)}`}
-        onClick={() => onSelect(i)}
+        onClick={() => onSelect(it.id)}
         className={[
           'shrink-0 snap-start rounded-2xl border px-3 py-2 text-left transition',
           song ? 'w-40 sm:w-48' : 'max-w-40',
@@ -388,11 +414,11 @@ function SongTiles({
     )
   }
 
-  // Without set dividers there's nothing to group: just the tiles.
-  if (!groups.some((g) => g.divider)) {
+  // Without sets or an encore there's nothing to group: just the tiles.
+  if (!groups.some((g) => g.marker)) {
     return (
       <nav aria-label="Running order" className={`${RAIL} gap-2`}>
-        {items.map((it, i) => tile({ it, i }))}
+        {items.map(tile)}
       </nav>
     )
   }
@@ -400,31 +426,24 @@ function SongTiles({
   return (
     <nav aria-label="Running order" className={`${RAIL} items-stretch gap-3`}>
       {groups.map((g) => {
-        const active = g.divider?.i === current
+        const encore = g.marker?.type === 'encore'
         return (
           <section
-            key={g.divider?.it.id ?? 'before-first-set'}
-            aria-label={g.divider ? itemTitle(g.divider.it) : 'Before the first set'}
-            className="flex shrink-0 snap-start flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/[0.02] p-1.5 landscape:w-full"
+            key={g.marker?.id ?? 'before-first-set'}
+            aria-label={g.marker ? itemTitle(g.marker) : 'Before the first set'}
+            className={[
+              'flex shrink-0 snap-start flex-col gap-1.5 rounded-2xl border p-1.5 landscape:w-full',
+              encore ? 'border-gold/25 bg-gold/[0.04]' : 'border-white/10 bg-white/[0.02]',
+            ].join(' ')}
           >
-            {g.divider ? (
-              // The set's name: tap it to show the set divider itself.
-              <button
-                ref={register(g.divider.it.id)}
-                type="button"
-                aria-current={active ? 'step' : undefined}
-                aria-label={`Go to ${itemTitle(g.divider.it)}`}
-                onClick={() => onSelect(g.divider!.i)}
-                className={[
-                  'self-start rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-wider uppercase transition',
-                  active ? 'bg-white text-ink' : 'text-white/55 hover:bg-white/10 hover:text-white',
-                ].join(' ')}
-              >
-                {itemTitle(g.divider.it)}
-                <span className={['ml-1.5 font-normal normal-case tracking-normal', active ? 'text-ink/60' : 'text-white/35'].join(' ')}>
-                  {plural(g.members.filter((m) => m.it.type === 'song').length, 'song')}
+            {g.marker ? (
+              <h2 className={['flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold tracking-wider uppercase', encore ? 'text-gold' : 'text-white/55'].join(' ')}>
+                {encore && <StarIcon size={12} />}
+                {itemTitle(g.marker)}
+                <span className="font-normal tracking-normal text-white/35 normal-case">
+                  {plural(g.members.filter((m) => m.type === 'song').length, 'song')}
                 </span>
-              </button>
+              </h2>
             ) : (
               // Songs before the first set: no name, just the same height so the tiles line up.
               <span aria-hidden className="h-5" />
@@ -575,12 +594,33 @@ function LiveFrame({ children }: { children: React.ReactNode }) {
   return <div className="flex h-dvh flex-col bg-[#0d0620] text-white">{children}</div>
 }
 
-function CurrentItem({ item, number, showChart }: { item: SetlistItem; number?: number; showChart: boolean }) {
+function CurrentItem({
+  item,
+  number,
+  section,
+  showChart,
+  onKeyChange,
+}: {
+  item: SetlistItem
+  number?: number
+  section?: Section
+  showChart: boolean
+  /** Lets whoever runs the show change the key on the spot; null goes back to the song's key. */
+  onKeyChange?: (key: string | null) => void
+}) {
+  // Which set (or the encore) this is in, above the title.
+  const sectionLabel = section && (
+    <span className={['inline-flex items-center gap-1.5 font-semibold tracking-[0.2em] uppercase', section.encore ? 'text-gold' : 'text-violet'].join(' ')}>
+      {section.encore && <StarIcon size={16} />}
+      {section.name}
+    </span>
+  )
   if (item.type !== 'song') {
     const icon =
-      item.type === 'break' ? <CoffeeIcon size={40} /> : item.type === 'encore' ? <StarIcon size={40} className="text-gold" /> : item.type === 'note' ? <NoteIcon size={40} /> : null
+      item.type === 'break' ? <CoffeeIcon size={40} /> : item.type === 'note' ? <NoteIcon size={40} /> : null
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+        {sectionLabel && <div className="text-base">{sectionLabel}</div>}
         {icon && <div className="text-white/60">{icon}</div>}
         <div className={['font-medium tracking-tight', item.type === 'note' ? 'text-3xl italic sm:text-5xl' : 'text-5xl sm:text-7xl'].join(' ')}>{itemTitle(item)}</div>
         {item.type === 'break' && item.durationSec != null && <div className="text-2xl text-white/60">{formatLength(item.durationSec)}</div>}
@@ -591,7 +631,6 @@ function CurrentItem({ item, number, showChart }: { item: SetlistItem; number?: 
 
   const e = item.effective
   const chips = [
-    e.key && { label: 'Key', value: e.key, strong: true },
     e.bpm && { label: 'BPM', value: e.bpm },
     e.capo ? { label: 'Capo', value: e.capo, strong: true } : null,
     e.tuning && e.tuning.toLowerCase() !== 'standard' && { label: 'Tuning', value: e.tuning, strong: true },
@@ -600,12 +639,16 @@ function CurrentItem({ item, number, showChart }: { item: SetlistItem; number?: 
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-1 text-lg text-white/50 tabular-nums">#{number}</div>
+      <div className="mb-1 flex flex-wrap items-center gap-x-3 text-lg text-white/50 tabular-nums">
+        {sectionLabel}
+        <span>#{number}</span>
+      </div>
       <h1 className={['text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl', item.liveStatus === 'skipped' ? 'text-white/40 line-through' : ''].join(' ')}>{e.title}</h1>
       {item.song?.artist && <div className="mt-2 text-xl text-white/55">{item.song.artist}</div>}
 
-      {chips.length > 0 && (
+      {(chips.length > 0 || e.key) && (
         <dl className="mt-6 flex flex-wrap gap-3">
+          {e.key && <KeyChip value={e.key} songKey={item.song?.key ?? null} onChange={onKeyChange} />}
           {chips.map((c) => (
             <div key={c.label} className={['rounded-2xl border px-4 py-2', c.strong ? 'border-gold/40 bg-gold/10' : 'border-white/15 bg-white/5'].join(' ')}>
               <dt className="text-xs tracking-wider text-white/55 uppercase">{c.label}</dt>
@@ -625,6 +668,42 @@ function CurrentItem({ item, number, showChart }: { item: SetlistItem; number?: 
       {showChart && item.song?.chart && (
         <div className="mt-8 border-t border-white/10 pt-6">
           <ChordChart source={item.song.chart} fromKey={item.song.key} toKey={e.key} size="lg" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The key, large. With `onChange` (whoever runs the show), − and + move it a
+ * semitone for this setlist, and the song's own key is one tap away; every open
+ * live view follows.
+ */
+function KeyChip({ value, songKey, onChange }: { value: string; songKey: string | null; onChange?: (key: string | null) => void }) {
+  const shift = songKey ? semitonesBetween(songKey, value) : 0
+  const step = 'grid size-11 place-items-center rounded-full text-2xl font-medium text-white/85 transition hover:bg-white/15 active:scale-95'
+  const set = (key: string) => onChange?.(key === songKey ? null : key)
+  return (
+    <div className="flex items-center gap-1 rounded-2xl border border-gold/40 bg-gold/10 py-2 pr-2 pl-4">
+      <div>
+        <dt className="text-xs tracking-wider text-white/55 uppercase">
+          Key{shift !== 0 && <span className="ml-1.5 normal-case tracking-normal text-gold">{shift > 0 ? `+${shift}` : shift}</span>}
+        </dt>
+        <dd className="min-w-14 text-3xl font-semibold tabular-nums" aria-live="polite">{value}</dd>
+      </div>
+      {onChange && (
+        <div className="ml-2 flex items-center gap-1" role="group" aria-label="Change key">
+          <button type="button" className={step} aria-label="Key down a semitone" onClick={() => set(transposeKey(value, -1))}>
+            −
+          </button>
+          <button type="button" className={step} aria-label="Key up a semitone" onClick={() => set(transposeKey(value, 1))}>
+            +
+          </button>
+          {songKey && shift !== 0 && (
+            <button type="button" className="ml-1 rounded-full px-3 py-2 text-sm text-white/70 transition hover:bg-white/15" onClick={() => onChange(null)}>
+              Back to {songKey}
+            </button>
+          )}
         </div>
       )}
     </div>

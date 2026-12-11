@@ -254,14 +254,22 @@ export function useUpdateItem(setlistId: string) {
   return useMutation({
     mutationFn: ({ itemId, ...input }: ItemUpdate & { itemId: string }) =>
       api<Setlist>(`/setlists/${setlistId}/items/${itemId}`, { method: 'PATCH', body: input }),
-    onMutate: async ({ itemId, liveStatus }) => {
-      if (!liveStatus) return { previous: undefined }
+    // Live mode's Played/Skip and key changes show at once, and snap back on error.
+    onMutate: async ({ itemId, liveStatus, ...input }) => {
+      const keyChange = 'key' in input
+      if (!liveStatus && !keyChange) return { previous: undefined }
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<Setlist>(key)
       if (previous) {
         queryClient.setQueryData<Setlist>(key, {
           ...previous,
-          items: previous.items.map((i) => (i.id === itemId ? { ...i, liveStatus } : i)),
+          items: previous.items.map((i) => {
+            if (i.id !== itemId) return i
+            const next = liveStatus ? { ...i, liveStatus } : i
+            if (!keyChange) return next
+            // No override means the song's own key.
+            return { ...next, key: input.key ?? null, effective: { ...next.effective, key: input.key ?? next.song?.key ?? null } }
+          }),
         })
       }
       return { previous }

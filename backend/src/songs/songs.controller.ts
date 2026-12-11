@@ -73,6 +73,16 @@ export class SongsController {
     return this.songs.copy(songId, userId, body);
   }
 
+  /** Replaces the song's details with the catalog entry it was added from. */
+  @Post(':songId/sync-catalog')
+  @HttpCode(HttpStatus.OK)
+  syncFromCatalog(
+    @CurrentUser('id') userId: string,
+    @Param('songId', { schema: uuid }) songId: string,
+  ) {
+    return this.songs.syncFromCatalog(songId, userId);
+  }
+
   @Delete(':songId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(

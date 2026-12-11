@@ -106,6 +106,8 @@ describe('Live sync to conductor (e2e)', () => {
       request(server()).post(url).set('Cookie', who.cookie).send(body),
     put: (url: string, body: object = {}) =>
       request(server()).put(url).set('Cookie', who.cookie).send(body),
+    patch: (url: string, body: object = {}) =>
+      request(server()).patch(url).set('Cookie', who.cookie).send(body),
     delete: (url: string) =>
       request(server()).delete(url).set('Cookie', who.cookie),
   });
@@ -126,6 +128,7 @@ describe('Live sync to conductor (e2e)', () => {
     let buffer = '';
     let ended = false;
     const events: SyncState[] = [];
+    let itemEvents = 0;
     const waiters: (() => void)[] = [];
     void (async () => {
       try {
@@ -140,6 +143,7 @@ describe('Live sync to conductor (e2e)', () => {
             const type = /^event: (.*)$/m.exec(block)?.[1];
             const data = /^data: (.*)$/m.exec(block)?.[1];
             if (type === 'sync' && data) events.push(JSON.parse(data));
+            if (type === 'items') itemEvents++;
           }
           waiters.splice(0).forEach((w) => w());
         }
@@ -163,6 +167,14 @@ describe('Live sync to conductor (e2e)', () => {
           });
         }
         return events[read++];
+      },
+      /** Resolves once an `items` event has arrived (they're counted, not read in turn). */
+      async itemsChanged(): Promise<void> {
+        const deadline = Date.now() + 3000;
+        while (itemEvents === 0) {
+          if (Date.now() > deadline) throw new Error('no items event in time');
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
       },
       /** Resolves once the server has ended the stream. */
       async ended(): Promise<void> {
@@ -242,6 +254,23 @@ describe('Live sync to conductor (e2e)', () => {
 
     await as(owner).delete(url()).expect(204);
     expect(await stream.next()).toMatchObject({ active: false });
+    stream.close();
+  });
+
+  it('tells open live views when an item changes, such as its key', async () => {
+    const stream = await openStream(viewer);
+    await stream.next(); // the current state
+    await as(viewer)
+      .patch(`/setlists/${setlistId}/items/${firstItem}`, { key: 'A' })
+      .expect(403);
+    const changed = await as(owner)
+      .patch(`/setlists/${setlistId}/items/${firstItem}`, { key: 'A' })
+      .expect(200);
+    expect(
+      changed.body.items.find((i: { id: string }) => i.id === firstItem)
+        .effective.key,
+    ).toBe('A');
+    await stream.itemsChanged();
     stream.close();
   });
 

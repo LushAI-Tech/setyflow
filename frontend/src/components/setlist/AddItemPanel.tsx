@@ -375,12 +375,12 @@ function TitleForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-start">
-      <TextField className="flex-1" label={label} placeholder={placeholder} hint={hint} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} error={fieldError(error, 'title')} />
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <TextField label={label} placeholder={placeholder} hint={hint} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} error={fieldError(error, 'title')} />
       {withLength && (
-        <TextField className="sm:w-36" label={lengthLabel} placeholder="m:ss" value={length} onChange={(e) => setLength(e.target.value)} error={lengthError ?? fieldError(error, 'durationSec')} />
+        <TextField label={lengthLabel} placeholder="m:ss" value={length} onChange={(e) => setLength(e.target.value)} error={lengthError ?? fieldError(error, 'durationSec')} />
       )}
-      <Button type="submit" className="sm:mt-7" disabled={!title.trim() || pending}>
+      <Button type="submit" className="w-full" disabled={!title.trim() || pending}>
         {submitLabel}
       </Button>
     </form>

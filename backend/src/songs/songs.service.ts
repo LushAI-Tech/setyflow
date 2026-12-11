@@ -20,7 +20,13 @@ import {
 } from 'drizzle-orm';
 import { BandsService } from '../bands/bands.service.js';
 import { isForeignKeyViolation } from '../db/errors.js';
-import { bandMembers, songs, songWriters, writers } from '../db/schema.js';
+import {
+  bandMembers,
+  catalogSongs,
+  songs,
+  songWriters,
+  writers,
+} from '../db/schema.js';
 import { containsPattern } from '../db/search.js';
 import type { Database, Song } from '../db/types.js';
 import { type SongCredit, WritersService } from '../writers/writers.service.js';
@@ -255,6 +261,67 @@ export class SongsService {
       return row;
     });
     return (await this.withWriters([copy]))[0];
+  }
+
+  /**
+   * Puts the catalog's current details back on a song added from it: title,
+   * artist, key, BPM, time signature, theme, length, reference link and
+   * writers, and the chart when the catalog has one (public-domain songs).
+   * The library's own fields (capo, tuning, tags, notes) stay. 400 when the
+   * song wasn't added from the catalog, 404 when that entry is no longer
+   * published.
+   */
+  async syncFromCatalog(
+    songId: string,
+    userId: string,
+  ): Promise<SongWithWriters> {
+    const current = await this.requireSong(songId, userId);
+    if (!current.catalogSongId) {
+      throw new BadRequestException('This song wasn’t added from the catalog');
+    }
+    const [entry] = await this.db
+      .select()
+      .from(catalogSongs)
+      .where(
+        and(
+          eq(catalogSongs.id, current.catalogSongId),
+          eq(catalogSongs.status, 'published'),
+        ),
+      );
+    if (!entry) {
+      throw new NotFoundException('This song is no longer in the catalog');
+    }
+
+    const song = await this.db.transaction(async (tx) => {
+      const credits =
+        (await this.writers.catalogCreditsFor([entry.id], tx)).get(entry.id) ??
+        [];
+      await this.writers.setCredits(
+        tx,
+        songId,
+        userId,
+        credits.map((c) => ({ writerId: c.id, role: c.role })),
+      );
+      const [row] = await tx
+        .update(songs)
+        .set({
+          title: entry.title,
+          artist: entry.originalArtist,
+          key: entry.key,
+          bpm: entry.bpm,
+          timeSignature: entry.timeSignature,
+          theme: entry.theme,
+          durationSec: entry.durationSec,
+          referenceUrl: entry.referenceUrl,
+          // Without a catalog chart (not public domain), the library's own one stays.
+          ...(entry.publicDomain ? { chart: entry.chart } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(songs.id, songId))
+        .returning();
+      return row;
+    });
+    return (await this.withWriters([song]))[0];
   }
 
   /** Deletes a song that no setlist uses; otherwise 409 (archive it instead). */

@@ -55,6 +55,7 @@ import {
   type UpdateSetlistDto,
   type UpdateShareDto,
 } from './setlists.schemas.js';
+import { LiveSyncHub } from './live-sync.hub.js';
 import { effectiveStatus, today } from './setlist-status.js';
 
 /** How the user reaches a setlist in "my setlists". */
@@ -161,6 +162,7 @@ export class SetlistsService {
     private readonly catalog: CatalogService,
     private readonly users: UsersRepository,
     private readonly writers: WritersService,
+    private readonly live: LiveSyncHub,
   ) {}
 
   /* ---------------- setlists ---------------- */
@@ -543,6 +545,8 @@ export class SetlistsService {
       .update(setlistItems)
       .set({ ...fields, ...live })
       .where(eq(setlistItems.id, itemId));
+    // Open live views show a new key (or a song marked played) straight away.
+    this.live.itemsChanged(setlistId);
     return this.get(setlistId, userId);
   }
 

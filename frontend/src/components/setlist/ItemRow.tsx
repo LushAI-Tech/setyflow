@@ -63,7 +63,7 @@ export function SortableItemRow(props: RowProps) {
 
 function ItemRow({ item, number, section, editable, onEdit, onRemove, removing, grip, dragging }: RowProps & { grip: ReactNode; dragging: boolean }) {
   const actions = editable && (
-    <div className="flex shrink-0 items-center opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+    <div className="flex shrink-0 items-center">
       <IconButton size="sm" label={`Edit ${itemTitle(item)}`} onClick={onEdit}>
         <EditIcon size={16} />
       </IconButton>

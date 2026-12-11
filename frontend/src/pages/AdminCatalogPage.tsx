@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useDebouncedValue } from '../lib/use-debounced-value'
 import type { FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -174,7 +175,9 @@ export function AdminCatalogPage() {
                     />
                   )}
                   <WriterAvatar writers={song.writers} />
-                  <CatalogSongSummary song={song} />
+                  <Link to={`/admin/catalog/${song.id}`} className="min-w-0 flex-1 rounded-lg hover:[&_.font-medium]:underline" aria-label={`Open ${song.title}`}>
+                    <CatalogSongSummary song={song} />
+                  </Link>
                   <div className="flex shrink-0 flex-wrap gap-1.5">
                     <Button size="xs" variant="outline" icon={<EditIcon />} onClick={() => setEditing(song)} aria-label={`Edit ${song.title}`}>
                       Edit

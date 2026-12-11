@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
 import type { Setlist } from '../../api/setlists'
 import { formatLength } from '../../lib/music'
 
 /** Show length against the target, songs count and what's still unknown. */
-export function SummaryBar({ setlist }: { setlist: Setlist }) {
+/** Length, songs and target, with `action` (Live mode) on the right. */
+export function SummaryBar({ setlist, action }: { setlist: Setlist; action?: ReactNode }) {
   const { totalDurationSec, songCount, unknownCount } = setlist.summary
   const target = setlist.targetDurationSec
   const ratio = target ? totalDurationSec / target : null
@@ -11,7 +13,7 @@ export function SummaryBar({ setlist }: { setlist: Setlist }) {
 
   return (
     <div className="mb-6 rounded-3xl border border-white/10 bg-white/[0.04] p-5">
-      <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <Stat label="Length" value={formatLength(totalDurationSec)} extra={unknownCount > 0 ? `+ ${unknownCount} without a length` : undefined} />
         <Stat label="Songs" value={String(songCount)} />
         {target != null && (
@@ -22,6 +24,7 @@ export function SummaryBar({ setlist }: { setlist: Setlist }) {
             tone={over ? 'ember' : undefined}
           />
         )}
+        {action && <div className="ml-auto">{action}</div>}
       </div>
       {ratio !== null && (
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="meter" aria-label="Length against target" aria-valuemin={0} aria-valuemax={target!} aria-valuenow={totalDurationSec}>

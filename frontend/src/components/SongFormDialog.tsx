@@ -208,7 +208,7 @@ export function SongFormDialog({
             label="Chart (lyrics & chords)"
             required
             mono
-            rows={8}
+            style={{ height: 300 }}
             value={draft.chart}
             onChange={set('chart')}
             error={err('chart')}

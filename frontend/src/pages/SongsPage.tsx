@@ -12,10 +12,11 @@ import {
   songThemeLabel,
   useCopySong,
   useDeleteSong,
+  useSyncSongFromCatalog,
   useUpdateSong,
 } from '../api/songs'
 import { PageHeader } from '../components/AppShell'
-import { ArchiveIcon, CopyIcon, EditIcon, GripIcon, MusicIcon, PlusIcon, SearchIcon, TrashIcon, UndoIcon } from '../components/icons'
+import { ArchiveIcon, CopyIcon, EditIcon, GripIcon, MusicIcon, PlusIcon, SearchIcon, TrashIcon, SyncIcon, UndoIcon } from '../components/icons'
 import { CopySongDialog } from '../components/CopySongDialog'
 import { ApiError } from '../lib/api'
 import { errorMessage } from '../lib/errors'
@@ -248,9 +249,10 @@ function SongRow({
   const [dragged, setDragged] = useState(false)
   const update = useUpdateSong()
   const remove = useDeleteSong()
+  const sync = useSyncSongFromCatalog()
   const confirm = useConfirm()
   const inUse = remove.error instanceof ApiError && remove.error.status === 409
-  const busy = update.isPending || remove.isPending
+  const busy = update.isPending || remove.isPending || sync.isPending
 
   return (
     <li
@@ -301,6 +303,26 @@ function SongRow({
           <IconButton size="sm" label={`Edit ${song.title}`} onClick={() => setEditing(true)}>
             <EditIcon size={16} />
           </IconButton>
+          {/* Only songs added from the catalog have something to sync with. */}
+          {song.catalogSongId && (
+            <IconButton
+              size="sm"
+              label={`Sync ${song.title} from the catalog`}
+              disabled={busy}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: `Sync “${song.title}” from the catalog?`,
+                  description:
+                    'Its title, artist, key, BPM, time signature, theme, length, reference link and writers are replaced with the catalog’s, and its chart too when the catalog has one. Changes you made to those are lost. Capo, tuning, tags and notes stay.',
+                  confirmLabel: 'Sync from catalog',
+                  tone: 'default',
+                })
+                if (ok) sync.mutate(song.id)
+              }}
+            >
+              <SyncIcon size={16} />
+            </IconButton>
+          )}
           <IconButton size="sm" label={`Copy ${song.title} to another library`} onClick={() => setCopying(true)}>
             <CopyIcon size={16} />
           </IconButton>
@@ -326,7 +348,7 @@ function SongRow({
         </div>
       </div>
 
-      {(remove.error || update.error) && (
+      {(remove.error || update.error || sync.error) && (
         <Alert className="mx-5 mb-4">
           {inUse ? (
             <>
@@ -338,7 +360,7 @@ function SongRow({
               )}
             </>
           ) : (
-            errorMessage(remove.error ?? update.error)
+            errorMessage(remove.error ?? update.error ?? sync.error)
           )}
         </Alert>
       )}

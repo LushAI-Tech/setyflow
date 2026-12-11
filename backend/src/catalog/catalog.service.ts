@@ -277,6 +277,11 @@ export class CatalogService {
     return (await this.withWriters([entry]))[0];
   }
 
+  /** One entry, whatever its status, with its writers. */
+  async adminGet(id: string): Promise<AdminCatalogSong> {
+    return (await this.withWriters([await this.requireEntry(id)]))[0];
+  }
+
   /** Edits, publishes (`status: 'published'`) or rejects an entry. */
   async update(
     id: string,

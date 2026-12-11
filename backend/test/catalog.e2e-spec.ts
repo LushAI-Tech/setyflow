@@ -172,6 +172,37 @@ describe('Global song catalog (e2e)', () => {
     expect(hit.chart).toBe('[G]Amazing [C]grace');
   });
 
+  it('gives admins one entry, drafts included, and its chart can be edited', async () => {
+    const created = (
+      await as(admin)
+        .post('/admin/catalog', {
+          title: 'Chart Hymn',
+          publicDomain: true,
+          chart: '[G]One',
+        })
+        .expect(201)
+    ).body as { id: string };
+    const one = await as(admin).get(`/admin/catalog/${created.id}`).expect(200);
+    expect(one.body).toMatchObject({
+      title: 'Chart Hymn',
+      status: 'published',
+      chart: '[G]One',
+    });
+    await as(alice).get(`/admin/catalog/${created.id}`).expect(403);
+    await as(admin)
+      .get('/admin/catalog/00000000-0000-4000-8000-000000000000')
+      .expect(404);
+    // The fixed paths still answer as before.
+    await as(admin).get('/admin/catalog/summary').expect(200);
+
+    const edited = await as(admin)
+      .patch(`/admin/catalog/${created.id}`, {
+        chart: '{start_of_chorus}\n[C]Two\n{end_of_chorus}\n',
+      })
+      .expect(200);
+    expect(edited.body.chart).toContain('[C]Two');
+  });
+
   it('refuses a chart on a song that is not public domain', async () => {
     const res = await as(admin)
       .post('/admin/catalog', { title: 'Modern Song', chart: '[C]words' })
@@ -292,6 +323,68 @@ describe('Global song catalog (e2e)', () => {
     // The library copy is its own: it keeps the theme it was added with.
     const kept = await as(bob).get(`/songs/${added.body.id}`).expect(200);
     expect(kept.body.theme).toBe('christian');
+  });
+
+  it('syncs a library copy back to the catalog, keeping library-only fields', async () => {
+    const entry = (
+      await as(admin)
+        .post('/admin/catalog', {
+          title: 'Sync Hymn',
+          key: 'D',
+          bpm: 80,
+          publicDomain: true,
+          chart: '[D]Original',
+          writers: [{ name: 'Sync Writer', role: 'words' }],
+        })
+        .expect(201)
+    ).body as { id: string };
+    const song = (
+      await as(alice).post(`/catalog/${entry.id}/add`, {}).expect(201)
+    ).body as { id: string };
+    await as(alice)
+      .patch(`/songs/${song.id}`, {
+        title: 'My Hymn',
+        key: 'E',
+        bpm: 99,
+        chart: '[E]Mine',
+        capo: 2,
+        notes: 'slow intro',
+        writers: [],
+      })
+      .expect(200);
+
+    // Others can't sync someone else's song.
+    await as(bob).post(`/songs/${song.id}/sync-catalog`, {}).expect(404);
+
+    const synced = await as(alice)
+      .post(`/songs/${song.id}/sync-catalog`, {})
+      .expect(200);
+    expect(synced.body).toMatchObject({
+      title: 'Sync Hymn',
+      key: 'D',
+      bpm: 80,
+      chart: '[D]Original',
+      capo: 2,
+      notes: 'slow intro',
+    });
+    expect(synced.body.writers.map((w: { name: string }) => w.name)).toEqual([
+      'Sync Writer',
+    ]);
+
+    // A song typed in by hand has nothing to sync with.
+    const typed = (
+      await as(alice).post('/songs', { title: 'Hand Typed' }).expect(201)
+    ).body as { id: string };
+    await as(alice).post(`/songs/${typed.id}/sync-catalog`, {}).expect(400);
+
+    // Unpublished entries can't be synced from.
+    await as(admin)
+      .patch(`/admin/catalog/${entry.id}`, { status: 'draft' })
+      .expect(200);
+    await as(alice).post(`/songs/${song.id}/sync-catalog`, {}).expect(404);
+    // Deleting the entry clears the link, so there's nothing to sync with.
+    await as(admin).delete(`/admin/catalog/${entry.id}`).expect(204);
+    await as(alice).post(`/songs/${song.id}/sync-catalog`, {}).expect(400);
   });
 
   it('treats a copied or typed-in song as already in the library', async () => {

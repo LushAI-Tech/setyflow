@@ -185,7 +185,7 @@ export function CatalogSongFormDialog({ song, onClose }: { song?: AdminCatalogSo
             className="sm:col-span-6"
             label="Chart (lyrics & chords)"
             mono
-            rows={8}
+            style={{ height: 300 }}
             value={draft.chart}
             onChange={set('chart')}
             error={err('chart')}

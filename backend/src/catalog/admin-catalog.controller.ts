@@ -73,6 +73,12 @@ export class AdminCatalogController {
     return this.imports.get(importId);
   }
 
+  // After the fixed paths above, so `summary` and `imports` aren't read as ids.
+  @Get(':catalogSongId')
+  get(@Param('catalogSongId', { schema: uuid }) catalogSongId: string) {
+    return this.catalog.adminGet(catalogSongId);
+  }
+
   /** Publishes immediately. */
   @Post()
   create(
