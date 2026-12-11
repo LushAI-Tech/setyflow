@@ -233,6 +233,27 @@ export class SetlistsController {
     return this.setlists.removeItem(setlistId, itemId, userId);
   }
 
+  /* ---- public link ---- */
+
+  /** Owner. Turns on the public link, or gives it a new secret. */
+  @Put(':setlistId/public-link')
+  setPublicLink(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    return this.setlists.setPublicLink(setlistId, userId);
+  }
+
+  /** Owner. Turns the public link off. */
+  @Delete(':setlistId/public-link')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removePublicLink(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+  ) {
+    await this.setlists.removePublicLink(setlistId, userId);
+  }
+
   /* ---- band members ---- */
 
   /** Who gets the setlist without a share: its owner, or its band's members and their roles. */

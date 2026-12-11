@@ -116,6 +116,97 @@ describe('Bands, songs and setlists (e2e)', () => {
     expect(moved.status).toBe('draft');
   });
 
+  it('shares a read-only public link that needs no sign-in', async () => {
+    const [host, guest] = await Promise.all([signUp('Host'), signUp('Guest')]);
+    const song = (
+      await as(host)
+        .post('/songs', {
+          title: 'Public Song',
+          key: 'G',
+          chart: '[G]Hi',
+          notes: 'private library note',
+        })
+        .expect(201)
+    ).body as { id: string };
+    const setlist = (
+      await as(host)
+        .post('/setlists', {
+          name: 'Open Show',
+          venue: 'Hall',
+          notes: 'pay is 200',
+        })
+        .expect(201)
+    ).body as { id: string; publicToken: string | null };
+    expect(setlist.publicToken).toBeNull();
+    const url = `/setlists/${setlist.id}`;
+    await as(host)
+      .post(`${url}/items`, {
+        type: 'song',
+        songId: song.id,
+        key: 'A',
+        notes: 'count in',
+      })
+      .expect(201);
+    await as(host)
+      .post(`${url}/shares`, { email: guest.email, role: 'editor' })
+      .expect(201);
+
+    // Only owners turn it on, and only they see it.
+    await as(guest).put(`${url}/public-link`, {}).expect(403);
+    const { publicToken } = (
+      await as(host).put(`${url}/public-link`, {}).expect(200)
+    ).body as { publicToken: string };
+    expect(publicToken).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    expect((await as(host).get(url)).body.publicToken).toBe(publicToken);
+    expect((await as(guest).get(url)).body.publicToken).toBeNull();
+    const listed = (await as(host).get('/setlists')).body as Record<
+      string,
+      unknown
+    >[];
+    expect(listed.find((l) => l.id === setlist.id)).not.toHaveProperty(
+      'publicToken',
+    );
+
+    // Anyone with the link, no session.
+    const open = await request(server())
+      .get(`/public/setlists/${publicToken}`)
+      .expect(200);
+    expect(open.body).toMatchObject({
+      name: 'Open Show',
+      venue: 'Hall',
+      band: null,
+    });
+    expect(open.body.items[0]).toMatchObject({
+      type: 'song',
+      title: 'Public Song',
+      key: 'A',
+      chartKey: 'G',
+      chart: '[G]Hi',
+      notes: 'count in',
+    });
+    const text = JSON.stringify(open.body);
+    for (const secret of [
+      setlist.id,
+      song.id,
+      host.id,
+      guest.email,
+      'pay is 200',
+      'private library note',
+    ])
+      expect(text).not.toContain(secret);
+
+    // A new secret retires the old link; turning it off retires both.
+    const { publicToken: second } = (
+      await as(host).put(`${url}/public-link`, {}).expect(200)
+    ).body;
+    expect(second).not.toBe(publicToken);
+    await request(server()).get(`/public/setlists/${publicToken}`).expect(404);
+    await request(server()).get(`/public/setlists/${second}`).expect(200);
+    await as(host).delete(`${url}/public-link`).expect(204);
+    await request(server()).get(`/public/setlists/${second}`).expect(404);
+    await request(server()).get('/public/setlists/x').expect(400);
+  });
+
   it('lets owners set what band members may do with a setlist, one by one too', async () => {
     const [boss, ann, ben, outsider] = await Promise.all([
       signUp('Boss'),

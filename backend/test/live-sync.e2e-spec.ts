@@ -293,6 +293,71 @@ describe('Live sync to conductor (e2e)', () => {
     stream.close();
   });
 
+  it('streams sync to a public link by position, and ends when the link changes', async () => {
+    const { publicToken } = (
+      await as(owner).put(`/setlists/${setlistId}/public-link`, {}).expect(200)
+    ).body as { publicToken: string };
+    await as(owner).put(url()).expect(200);
+    await as(owner).put(url('/position'), { itemId: secondItem }).expect(200);
+
+    // No session: anyone with the link.
+    const abort = new AbortController();
+    openStreams.add(abort);
+    const res = await fetch(
+      `${baseUrl}/public/setlists/${publicToken}/live/events`,
+      {
+        headers: { Accept: 'text/event-stream' },
+        signal: abort.signal,
+      },
+    );
+    expect(res.status).toBe(200);
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    /** The next event that isn't a heartbeat, or 'end' once the server closes it. */
+    async function next(): Promise<{ type: string; data: string } | 'end'> {
+      for (;;) {
+        const cut = buffer.indexOf('\n\n');
+        if (cut >= 0) {
+          const block = buffer.slice(0, cut);
+          buffer = buffer.slice(cut + 2);
+          const type = /^event: (.*)$/m.exec(block)?.[1] ?? '';
+          if (type === 'ping') continue;
+          return { type, data: /^data: (.*)$/m.exec(block)?.[1] ?? '' };
+        }
+        const { value, done } = await reader.read();
+        if (done) return 'end';
+        buffer += decoder.decode(value, { stream: true });
+      }
+    }
+
+    const first = await next();
+    expect(first).toMatchObject({ type: 'sync' });
+    const state = JSON.parse((first as { data: string }).data);
+    // The second item, by position; never an id or the conductor's name.
+    expect(state).toEqual({ active: true, currentIndex: 1 });
+
+    await as(owner).put(url('/position'), { itemId: firstItem }).expect(200);
+    const moved = await next();
+    expect(JSON.parse((moved as { data: string }).data)).toEqual({
+      active: true,
+      currentIndex: 0,
+    });
+
+    await as(owner)
+      .patch(`/setlists/${setlistId}/items/${firstItem}`, { key: 'B' })
+      .expect(200);
+    expect(await next()).toMatchObject({ type: 'items' });
+
+    // A new link retires this one: its stream ends.
+    await as(owner).put(`/setlists/${setlistId}/public-link`, {}).expect(200);
+    expect(await next()).toBe('end');
+    openStreams.delete(abort);
+    await request(server())
+      .get(`/public/setlists/${publicToken}/live/events`)
+      .expect(404);
+  });
+
   it('refuses the stream to strangers, and forgets closed channels', async () => {
     const stranger = await signUp('Stranger');
     const res = await fetch(`${baseUrl}${url('/events')}`, {

@@ -289,6 +289,11 @@ export const setlists = pgTable(
     memberAccess: setlistMemberAccess('member_access')
       .notNull()
       .default('editor'),
+    /**
+     * Secret of the read-only public link (`/s/<token>`); null when the setlist
+     * isn't public. Regenerating it turns off the old link.
+     */
+    publicToken: varchar('public_token', { length: 64 }).unique(),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),

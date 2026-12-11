@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
+import { randomBytes } from 'node:crypto';
 import {
   and,
   asc,
@@ -245,6 +246,8 @@ export class SetlistsService {
       return {
         ...setlist,
         status: effectiveStatus(setlist, on),
+        // The public link is managed from the setlist itself, by its owners.
+        publicToken: undefined,
         bandName,
         itemCount,
         myRole: strongest([own, ...(shareRoles.get(setlist.id) ?? [])]),
@@ -288,9 +291,86 @@ export class SetlistsService {
     return {
       ...setlist,
       status: effectiveStatus(setlist),
+      // Only owners manage (and see) the public link.
+      publicToken: role === 'owner' ? setlist.publicToken : null,
       band: band ?? null,
       myRole: role,
       items,
+      summary: summarize(items),
+    };
+  }
+
+  /* ---------------- public link ---------------- */
+
+  /**
+   * Owner. Turns on the read-only public link, or replaces its secret (the
+   * old link stops working). 144 random bits: the link can't be guessed.
+   */
+  async setPublicLink(setlistId: string, userId: string) {
+    await this.access.require(setlistId, userId, 'owner');
+    const publicToken = randomBytes(18).toString('base64url');
+    await this.db
+      .update(setlists)
+      .set({ publicToken })
+      .where(eq(setlists.id, setlistId));
+    // Live views on the old link end now.
+    this.live.itemsChanged(setlistId);
+    return { publicToken };
+  }
+
+  /** Owner. Turns the public link off. */
+  async removePublicLink(setlistId: string, userId: string) {
+    await this.access.require(setlistId, userId, 'owner');
+    await this.db
+      .update(setlists)
+      .set({ publicToken: null })
+      .where(eq(setlists.id, setlistId));
+    this.live.itemsChanged(setlistId);
+  }
+
+  /**
+   * What anyone with the public link sees, signed in or not: the running
+   * order with keys, tempos, cues and charts. Never ids, people, the setlist's
+   * own notes or anything about its libraries. 404 for an unknown or old link.
+   */
+  async getPublic(token: string) {
+    const [setlist] = await this.db
+      .select()
+      .from(setlists)
+      .where(eq(setlists.publicToken, token));
+    if (!setlist) throw new NotFoundException('This link doesn’t work anymore');
+    const items = await this.itemsOf(setlist.id);
+    const [band] = setlist.bandId
+      ? await this.db
+          .select({ name: bands.name })
+          .from(bands)
+          .where(eq(bands.id, setlist.bandId))
+      : [];
+    return {
+      name: setlist.name,
+      eventDate: setlist.eventDate,
+      venue: setlist.venue,
+      status: effectiveStatus(setlist),
+      band: band ? { name: band.name } : null,
+      items: items.map((i) => ({
+        type: i.type,
+        title: i.effective.title,
+        artist: i.song?.artist ?? null,
+        writers: i.song?.writers.map((w) => w.name) ?? [],
+        key: i.effective.key,
+        bpm: i.effective.bpm,
+        durationSec: i.effective.durationSec,
+        capo: i.effective.capo,
+        tuning: i.effective.tuning,
+        timeSignature: i.song?.timeSignature ?? null,
+        leadVocal: i.leadVocal,
+        notes: i.notes,
+        transition: i.transition,
+        liveStatus: i.liveStatus,
+        chart: i.song?.chart ?? null,
+        /** The key the chart is written in, for transposing it to `key`. */
+        chartKey: i.song?.key ?? null,
+      })),
       summary: summarize(items),
     };
   }

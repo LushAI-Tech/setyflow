@@ -7,19 +7,22 @@ import { bandsQueryOptions } from '../../api/bands'
 import {
   type MemberAccess,
   membersQueryOptions,
+  publicSetlistPath,
   type Setlist,
   type SetlistPeople,
   type SetlistShare,
   sharesQueryOptions,
   useAddShare,
   useLeaveSetlist,
+  useRemovePublicLink,
   useRemoveShare,
+  useSetPublicLink,
   useSetMemberAccess,
   useSetMemberDefault,
   useUpdateShare,
 } from '../../api/setlists'
 import { useAuthStore } from '../../stores/auth-store'
-import { UndoIcon, TrashIcon, UsersIcon } from '../icons'
+import { CopyIcon, GlobeIcon, UndoIcon, TrashIcon, UsersIcon } from '../icons'
 import { Avatar } from '../UserMenu'
 import { errorMessage, fieldError } from '../../lib/errors'
 import { useConfirm } from '../../lib/use-confirm'
@@ -136,6 +139,8 @@ export function ShareDialog({ setlist, onClose }: { setlist: Setlist; onClose: (
       ) : (
         <PeopleSection people={people.data} isOwner={isOwner} draft={draft} onDefault={stageDefault} onMember={stageMember} />
       )}
+
+      {isOwner && <PublicLinkSection setlist={setlist} />}
 
       <h3 className="mt-7 mb-1 text-sm font-semibold tracking-wide text-white/80 uppercase">Guests</h3>
       <p className="mb-4 text-sm text-white/50">
@@ -417,5 +422,92 @@ function PersonRow({ person, you, detail, badge, muted }: { person: { displayNam
       </div>
       {badge}
     </li>
+  )
+}
+
+/**
+ * The read-only public link: anyone who has it can open the setlist without
+ * signing in. Acts at once (not with Save): it hands out or retires a link.
+ */
+function PublicLinkSection({ setlist }: { setlist: Setlist }) {
+  const create = useSetPublicLink(setlist.id)
+  const remove = useRemovePublicLink(setlist.id)
+  const confirm = useConfirm()
+  const [copied, setCopied] = useState(false)
+  const token = setlist.publicToken
+  const url = token ? new URL(publicSetlistPath(token), window.location.origin).href : null
+  const busy = create.isPending || remove.isPending
+  const error = create.error ?? remove.error
+
+  async function copy() {
+    if (!url) return
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // No clipboard access: the field is selected so it can be copied by hand.
+      document.getElementById('public-link')?.focus()
+    }
+  }
+
+  return (
+    <section className="mt-7" aria-labelledby="public-link-heading">
+      <h3 id="public-link-heading" className="mb-1 flex items-center gap-2 text-sm font-semibold tracking-wide text-white/80 uppercase">
+        <GlobeIcon size={16} /> Public link
+      </h3>
+      <p className="mb-3 text-sm text-white/50">
+        {url
+          ? 'Anyone with this link can view the running order, keys and charts, without signing in. They can’t change anything or see who has access.'
+          : 'Anyone with the link can view the running order, keys and charts, without signing in. Handy for a stand-in, the sound engineer or the venue.'}
+      </p>
+      {url ? (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <input
+              id="public-link"
+              readOnly
+              value={url}
+              aria-label="Public link"
+              onFocus={(e) => e.target.select()}
+              className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 text-sm text-white/85 outline-none focus:border-violet"
+            />
+            <Button icon={<CopyIcon size={16} />} onClick={() => void copy()}>
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={url} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1.5 text-sm text-violet hover:bg-white/10">
+              Open
+            </a>
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-full px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 disabled:opacity-50"
+              onClick={async () => {
+                if (await confirm({ title: 'Make a new link?', description: 'The current link stops working. Send the new one to whoever should still see the setlist.', confirmLabel: 'New link', tone: 'default' })) create.mutate()
+              }}
+            >
+              New link
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-full px-3 py-1.5 text-sm text-[#ffb39a] hover:bg-white/10 disabled:opacity-50"
+              onClick={async () => {
+                if (await confirm({ title: 'Turn off the public link?', description: 'Anyone using it loses access. People and bands you shared with keep theirs.', confirmLabel: 'Turn off' })) remove.mutate()
+              }}
+            >
+              Turn off
+            </button>
+          </div>
+        </div>
+      ) : (
+        <Button variant="outline" icon={<GlobeIcon size={16} />} disabled={busy} onClick={() => create.mutate()}>
+          {create.isPending ? 'Creating…' : 'Create public link'}
+        </Button>
+      )}
+      {error != null && <Alert className="mt-3">{errorMessage(error)}</Alert>}
+    </section>
   )
 }

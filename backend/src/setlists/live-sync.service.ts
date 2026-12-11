@@ -30,6 +30,7 @@ import {
   setlistLiveSync,
   setlistMemberOverrides,
   setlistShares,
+  setlists,
   users,
 } from '../db/schema.js';
 import type { Database, Setlist } from '../db/types.js';
@@ -200,6 +201,67 @@ export class LiveSyncService {
         takeUntil(timer(STREAM_LIFETIME_MS)),
       );
     });
+  }
+
+  /**
+   * The live stream for a public link: whether sync is on and where the
+   * conductor is, as a position in the public item list (no ids, no names),
+   * and `items` when the setlist changes. Ends once the link is turned off or
+   * replaced (link changes are announced on the hub, so that's at once).
+   */
+  async publicEvents(token: string): Promise<Observable<MessageEvent>> {
+    const setlistId = await this.publicSetlistId(token);
+    if (!setlistId)
+      throw new NotFoundException('This link doesn’t work anymore');
+    const stillPublic = async () =>
+      (await this.publicSetlistId(token)) === setlistId;
+    return defer(() => {
+      const changes = this.hub
+        .changes(setlistId)
+        .pipe(concatMap(async (m) => ((await stillPublic()) ? m : REVOKED)));
+      const current = from(this.state(setlistId));
+      const events = merge(current, changes).pipe(
+        takeWhile((m): m is LiveMessage => m !== REVOKED),
+        concatMap(async (m): Promise<MessageEvent> => {
+          if (isItemsChanged(m)) return { type: 'items', data: '' };
+          return { type: 'sync', data: await this.publicState(setlistId, m) };
+        }),
+        share(),
+      );
+      const done = events.pipe(ignoreElements(), endWith(true));
+      const heartbeat = interval(HEARTBEAT_MS).pipe(
+        map((): MessageEvent => ({ type: 'ping', data: '' })),
+        takeUntil(done),
+      );
+      return merge(events, heartbeat).pipe(
+        takeUntil(timer(STREAM_LIFETIME_MS)),
+      );
+    });
+  }
+
+  private async publicSetlistId(token: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ id: setlists.id })
+      .from(setlists)
+      .where(eq(setlists.publicToken, token));
+    return row?.id ?? null;
+  }
+
+  /** Sync as a public link sees it: the conductor's item as its index in the running order. */
+  private async publicState(
+    setlistId: string,
+    state: LiveSyncState,
+  ): Promise<{ active: boolean; currentIndex: number | null }> {
+    if (!state.active || !state.currentItemId) {
+      return { active: state.active, currentIndex: null };
+    }
+    const order = await this.db
+      .select({ id: setlistItems.id })
+      .from(setlistItems)
+      .where(eq(setlistItems.setlistId, setlistId))
+      .orderBy(asc(setlistItems.position));
+    const index = order.findIndex((i) => i.id === state.currentItemId);
+    return { active: true, currentIndex: index >= 0 ? index : null };
   }
 
   private async state(setlistId: string): Promise<LiveSyncState> {

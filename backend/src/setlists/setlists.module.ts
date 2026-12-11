@@ -7,12 +7,13 @@ import { LiveSyncHub } from './live-sync.hub.js';
 import { LiveSyncService } from './live-sync.service.js';
 import { SetlistAccess } from './setlist-access.service.js';
 import { SetlistMembersService } from './setlist-members.service.js';
+import { PublicSetlistsController } from './public-setlists.controller.js';
 import { SetlistsController } from './setlists.controller.js';
 import { SetlistsService } from './setlists.service.js';
 
 @Module({
   imports: [BandsModule, CatalogModule, UsersModule, WritersModule],
-  controllers: [SetlistsController],
+  controllers: [SetlistsController, PublicSetlistsController],
   providers: [
     SetlistAccess,
     SetlistsService,

@@ -89,6 +89,8 @@ export interface SetlistSection {
 export interface Setlist extends SetlistBase {
   band: { id: string; name: string } | null
   myRole: SetlistRole
+  /** Secret of the public read-only link; only owners see it, null when off. */
+  publicToken: string | null
   items: SetlistItem[]
   summary: {
     sections: SetlistSection[]
@@ -213,6 +215,28 @@ export const useSetMemberAccess = (setlistId: string) =>
   useMembersWrite(setlistId, ({ userId, access }: { userId: string; access: MemberAccess | null }) =>
     api<SetlistPeople>(`/setlists/${setlistId}/members/${userId}`, { method: 'PUT', body: { access } }),
   )
+
+/** Owner. Turns on the public link, or gives it a new secret (the old link stops working). */
+export function useSetPublicLink(setlistId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<{ publicToken: string }>(`/setlists/${setlistId}/public-link`, { method: 'PUT', body: {} }),
+    onSuccess: ({ publicToken }) =>
+      queryClient.setQueryData<Setlist>(setlistKeys.detail(setlistId), (s) => (s ? { ...s, publicToken } : s)),
+  })
+}
+
+/** Owner. Turns the public link off. */
+export function useRemovePublicLink(setlistId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<void>(`/setlists/${setlistId}/public-link`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.setQueryData<Setlist>(setlistKeys.detail(setlistId), (s) => (s ? { ...s, publicToken: null } : s)),
+  })
+}
+
+/** The page a public link opens. */
+export const publicSetlistPath = (token: string) => `/s/${token}`
 
 export const sharesQueryOptions = (id: string) =>
   queryOptions({ queryKey: setlistKeys.shares(id), queryFn: () => api<SetlistShare[]>(`/setlists/${id}/shares`) })

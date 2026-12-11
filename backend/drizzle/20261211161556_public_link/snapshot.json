@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a34babc8-5319-424a-a568-32fa241222b5",
+  "prevIds": [
+    "b1ac1aa1-0c5f-4f5d-8283-7989b1c94c77"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setlists",
+        "public_token"
+      ],
+      "writes": [
+        "s|col|public.setlists.public_token",
+        "n|col|public.setlists.public_token",
+        "e|col|public.setlists.public_token"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "setlists"
+      ],
+      "writes": [
+        "s|uq|public.setlists.setlists_public_token_key",
+        "n|uq|public.setlists.setlists_public_token_key",
+        "e|uq|public.setlists.setlists_public_token_key",
+        "n|con|public.setlists.setlists_public_token_key",
+        "n|rel|public.setlists_public_token_key"
+      ],
+      "reads": [
+        "n|tbl|public.setlists",
+        "n|sch|public",
+        "n|col|public.setlists.public_token"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "public_token",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setlists",
+        "name": "setlists_public_token_key",
+        "nameExplicit": false,
+        "columns": [
+          "public_token"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -17,6 +17,8 @@ import { SongPage } from './pages/SongPage'
 import { ChartEditorPage } from './pages/ChartEditorPage'
 import { SongsPage } from './pages/SongsPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { PublicSetlistPage } from './pages/PublicSetlistPage'
+import { PublicLiveViewPage } from './pages/PublicLiveViewPage'
 
 /** `/songs…` became `/my-songs…` and `/bands…` `/my-bands…`: keep the rest of the path and the query (`?band=`, `?writer=`). */
 function RenamedRouteRedirect() {
@@ -85,6 +87,9 @@ function App() {
               </RequireAuth>
             }
           />
+          {/* Public links: anyone, signed in or not. */}
+          <Route path="/s/:token" element={<PublicSetlistPage />} />
+          <Route path="/s/:token/live" element={<PublicLiveViewPage />} />
           <Route
             path="/login"
             element={
