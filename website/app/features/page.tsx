@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { MarketingPage } from "../components/MarketingPage";
 
 export const metadata: Metadata = {
-  title: "Features — Setlist",
+  title: "Features — Setyflow",
   description:
     "Song library, transposing chord charts, a drag-and-drop setlist builder, sharing and a full-screen live mode for the stage.",
 };
@@ -31,7 +31,7 @@ const features: { title: string; body: string; icon: ReactNode }[] = [
   },
   {
     title: "Always know the running time",
-    body: "Setlist adds up the show as you build it and measures it against your slot, so you can see the minutes left to fill or the song to cut.",
+    body: "Setyflow adds up the show as you build it and measures it against your slot, so you can see the minutes left to fill or the song to cut.",
     icon: <ClockIcon />,
   },
   {
@@ -70,7 +70,7 @@ export default function FeaturesPage() {
           rehearsal and encore
         </>
       }
-      intro="Setlist keeps your songs, your shows and your band in one place, then gets out of the way when it's time to play."
+      intro="Setyflow keeps your songs, your shows and your band in one place, then gets out of the way when it's time to play."
     >
       {/* Live mode spotlight */}
       <section

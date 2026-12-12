@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MarketingPage } from "../components/MarketingPage";
 
 export const metadata: Metadata = {
-  title: "How it works — Setlist",
+  title: "How it works — Setyflow",
   description:
     "From an empty library to a finished show in five steps: add your songs, plan the set, share it, play it live and reuse it.",
 };
@@ -47,7 +47,7 @@ export default function HowItWorksPage() {
           to last call
         </>
       }
-      intro="No spreadsheets, no group-chat screenshots. Here's how a show comes together in Setlist."
+      intro="No spreadsheets, no group-chat screenshots. Here's how a show comes together in Setyflow."
     >
       <ol className="relative space-y-6 before:absolute before:top-8 before:bottom-8 before:left-[1.6rem] before:w-px before:bg-gradient-to-b before:from-ember before:via-violet before:to-gold sm:before:left-[2.1rem]">
         {steps.map((step, i) => (

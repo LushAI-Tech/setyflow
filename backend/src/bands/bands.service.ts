@@ -171,7 +171,7 @@ export class BandsService {
     return deleted?.coverImageKey ?? null;
   }
 
-  /** Adds an existing Setlist user by email. Owner/admin only; only the owner adds admins. */
+  /** Adds an existing Setyflow user by email. Owner/admin only; only the owner adds admins. */
   async addMember(bandId: string, userId: string, dto: AddMemberDto) {
     const myRole = await this.requireRole(bandId, userId, MANAGERS);
     if (dto.role === 'admin' && myRole !== 'owner') {
@@ -179,7 +179,7 @@ export class BandsService {
     }
     const user = await this.users.findByEmail(dto.email);
     if (!user)
-      throw new NotFoundException('No Setlist account uses that email');
+      throw new NotFoundException('No Setyflow account uses that email');
     try {
       await this.db
         .insert(bandMembers)

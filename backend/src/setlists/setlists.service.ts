@@ -757,7 +757,7 @@ export class SetlistsService {
     if (dto.email) {
       const user = await this.users.findByEmail(dto.email);
       if (!user)
-        throw new NotFoundException('No Setlist account uses that email');
+        throw new NotFoundException('No Setyflow account uses that email');
       if (user.id === setlist.ownerUserId) {
         throw new BadRequestException('email: That person owns this setlist');
       }

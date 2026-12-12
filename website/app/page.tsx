@@ -35,7 +35,7 @@ export default function Home() {
 
         <div className="order-first lg:order-last">
           <p className="mb-5 text-sm font-medium uppercase tracking-[0.35em] text-white/80">
-            Setlist Platform
+            Setyflow Platform
           </p>
           <h1 className="text-5xl leading-[1.05] font-medium tracking-tight sm:text-6xl xl:text-7xl">
             Plan, Share &amp;

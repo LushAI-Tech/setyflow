@@ -49,7 +49,7 @@ export function SignUpPage() {
 
   return (
     <AuthLayout
-      eyebrow="Join Setlist"
+      eyebrow="Join Setyflow"
       headline={
         <>
           Build setlists

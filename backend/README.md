@@ -218,5 +218,5 @@ An admin starts an import with a search (plain words, or MusicBrainz syntax such
 2. Sends those candidates to Claude (`claude-opus-5-5`, structured output) to drop live/remix/duplicate versions, clean titles and leave a note for the reviewer. It is told to use only facts in the input; key and BPM are left for the admin.
 3. Saves new songs as **drafts**. Nothing is visible to users until an admin publishes it. Lyrics and chord sites are never crawled.
 
-Settings in `.env`: `MUSICBRAINZ_USER_AGENT` (e.g. `Setlist/0.1 (you@example.com)`) and `ANTHROPIC_API_KEY` (or an `ant auth login` profile with `ANTHROPIC_PROFILE`). Without them, imports answer 503; the rest of the catalog works.
+Settings in `.env`: `MUSICBRAINZ_USER_AGENT` (e.g. `Setyflow/0.1 (you@example.com)`) and `ANTHROPIC_API_KEY` (or an `ant auth login` profile with `ANTHROPIC_PROFILE`). Without them, imports answer 503; the rest of the catalog works.
 

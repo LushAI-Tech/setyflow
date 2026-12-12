@@ -26,7 +26,7 @@ export function AuthLayout({
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 gap-12 px-6 py-6 lg:grid-cols-2 lg:px-12">
         <section className="hidden flex-col lg:flex">
-          <Link to="/" aria-label="Setlist home">
+          <Link to="/" aria-label="Setyflow home">
             <Logo />
           </Link>
 
@@ -54,7 +54,7 @@ export function AuthLayout({
         </section>
 
         <section className="flex flex-col items-center justify-center py-8">
-          <Link to="/" aria-label="Setlist home" className="mb-10 lg:hidden">
+          <Link to="/" aria-label="Setyflow home" className="mb-10 lg:hidden">
             <Logo />
           </Link>
 

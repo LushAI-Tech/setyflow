@@ -59,7 +59,7 @@ export function LoginPage() {
       subtitle="Good to see you again."
       footer={
         <>
-          New to Setlist?{' '}
+          New to Setyflow?{' '}
           <Link
             to="/signup"
             state={location.state}

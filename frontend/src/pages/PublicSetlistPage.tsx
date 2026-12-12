@@ -21,7 +21,7 @@ export function PublicSetlistPage() {
     <div className="relative min-h-screen overflow-x-hidden bg-ink text-white">
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(139,108,255,0.28),transparent_65%)]" />
       <header className="relative mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" aria-label="Setlist">
+        <Link to="/" aria-label="Setyflow">
           <Logo />
         </Link>
         <Badge>Read-only</Badge>
@@ -98,7 +98,7 @@ function PublicSetlist({ setlist }: { setlist: PublicSetlistData }) {
       </ol>
 
       <p className="mt-12 text-center text-sm text-white/45">
-        Shared with Setlist ·{' '}
+        Shared with Setyflow ·{' '}
         <Link to="/login" className="text-violet hover:underline">
           Sign in
         </Link>

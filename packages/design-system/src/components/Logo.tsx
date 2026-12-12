@@ -32,7 +32,7 @@ export function Logo({ markOnly = false, className }: LogoProps) {
     >
       <LogoMark />
       {!markOnly && (
-        <span className="text-2xl font-semibold tracking-tight">Setlist</span>
+        <span className="text-2xl font-semibold tracking-tight">Setyflow</span>
       )}
     </span>
   );

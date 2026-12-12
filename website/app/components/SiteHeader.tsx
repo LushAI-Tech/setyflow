@@ -15,7 +15,7 @@ export type NavHref = (typeof navLinks)[number]["href"];
 export function SiteHeader({ current }: { current?: NavHref }) {
   return (
     <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-6 lg:px-12">
-      <Link href="/" aria-label="Setlist home">
+      <Link href="/" aria-label="Setyflow home">
         <Logo />
       </Link>
 

@@ -7,7 +7,7 @@ const REC_LIVE = 'aaaaaaaa-0000-4000-8000-000000000002';
 const REC_OTHER = 'aaaaaaaa-0000-4000-8000-000000000003';
 const REC_VIDEO = 'aaaaaaaa-0000-4000-8000-000000000004';
 
-function source(userAgent = 'Setlist-test/0.1 (test@example.com)') {
+function source(userAgent = 'Setyflow-test/0.1 (test@example.com)') {
   const s = new MusicBrainzSource(
     new ConfigService({ MUSICBRAINZ_USER_AGENT: userAgent }),
   );
@@ -113,7 +113,7 @@ describe('MusicBrainzSource', () => {
     ]);
     expect(calls[0].url).toContain('query=amazing+grace');
     expect(calls[0].url).toContain('limit=40');
-    expect(calls.every((c) => c.userAgent?.startsWith('Setlist-test'))).toBe(
+    expect(calls.every((c) => c.userAgent?.startsWith('Setyflow-test'))).toBe(
       true,
     );
   });

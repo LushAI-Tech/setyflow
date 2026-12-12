@@ -167,7 +167,7 @@ export function WritersField({
         )}
       </div>
       <p className={['text-sm', error ? 'text-[#ffb39a]' : 'text-white/60'].join(' ')}>
-        {error ?? 'Shared with everyone on Setlist, so each name is entered once. Your songs stay private.'}
+        {error ?? 'Shared with everyone on Setyflow, so each name is entered once. Your songs stay private.'}
       </p>
     </div>
   )

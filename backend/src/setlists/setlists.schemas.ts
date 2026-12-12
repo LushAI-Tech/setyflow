@@ -185,7 +185,7 @@ const shareRole = z.enum(['editor', 'viewer']);
 
 export const createShareSchema = z
   .object({
-    /** Share with one person (an existing Setlist account)… */
+    /** Share with one person (an existing Setyflow account)… */
     email: z
       .string()
       .trim()

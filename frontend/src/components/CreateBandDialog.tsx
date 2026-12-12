@@ -38,7 +38,7 @@ export function CreateBandDialog({ onClose, onCreated }: { onClose: () => void; 
       open
       onClose={onClose}
       title="New band"
-      description="You’ll be its owner. Add members by the email they use on Setlist."
+      description="You’ll be its owner. Add members by the email they use on Setyflow."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>

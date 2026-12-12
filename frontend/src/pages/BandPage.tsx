@@ -180,7 +180,7 @@ function AddMemberDialog({ band, onClose }: { band: Band; onClose: () => void })
       open
       onClose={onClose}
       title={`Add to ${band.name}`}
-      description="They need a Setlist account. Members can edit the band’s songs and setlists; admins can also manage members."
+      description="They need a Setyflow account. Members can edit the band’s songs and setlists; admins can also manage members."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>

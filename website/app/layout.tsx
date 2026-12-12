@@ -8,7 +8,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Setlist — Plan, Share & Perform",
+  title: "Setyflow — Plan, Share & Perform",
   description:
     "Build setlists, share them with your band, and run every show from one place.",
 };

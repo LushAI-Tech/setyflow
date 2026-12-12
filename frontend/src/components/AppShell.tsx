@@ -26,7 +26,7 @@ export function AppShell() {
       />
       <header className="sticky top-0 z-30 border-b border-white/10 bg-ink/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <NavLink to="/" aria-label="Setlist home">
+          <NavLink to="/" aria-label="Setyflow home">
             <Logo />
           </NavLink>
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
