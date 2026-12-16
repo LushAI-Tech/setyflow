@@ -22,6 +22,8 @@ describe('Image uploads (e2e)', () => {
   let n = 0;
 
   beforeAll(async () => {
+    // The default URLs, whatever the developer's .env says.
+    vi.stubEnv('MEDIA_PUBLIC_URL', '');
     const { db, close } = await createTestDb();
     closeDb = close;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -37,6 +39,7 @@ describe('Image uploads (e2e)', () => {
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     await app.close();
     await closeDb();
   });
