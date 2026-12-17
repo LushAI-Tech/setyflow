@@ -1,2 +1,7 @@
 @import "tailwindcss";
 @import "@setlist/design-system/theme.css";
+
+@theme {
+  /* Lyrics and chords: easy to read from a distance, compact, and has every Mizo letter (ṭ, â, ê…). */
+  --font-chart: "Source Sans 3 Variable", "Source Sans 3", var(--font-sans);
+}

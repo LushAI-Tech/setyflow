@@ -22,7 +22,8 @@ const isMarker = (i: PublicItem) => i.type === 'set_divider' || i.type === 'enco
 /**
  * Live view for a public link: one item at a time, full screen, read-only.
  * While the band syncs to a conductor it follows them; Previous/Next look
- * around on your own, and "Back to live" returns.
+ * around on your own, and "Back to live" returns. With no conductor it starts
+ * at the first song: songs marked played may be from an earlier run.
  */
 export function PublicLiveViewPage() {
   const { token = '' } = useParams()
@@ -57,11 +58,11 @@ export function PublicLiveViewPage() {
   const stops = useMemo(() => items.flatMap((item, index) => (isMarker(item) ? [] : [index])), [items])
   const live = !!sync?.active && sync.currentIndex != null && stops.includes(sync.currentIndex)
   const followingNow = live && following
-  const firstToPlay = Math.max(
-    0,
-    stops.findIndex((i) => items[i].liveStatus === 'planned'),
-  )
-  const current = followingNow ? stops.indexOf(sync!.currentIndex!) : (position ?? firstToPlay)
+  const liveStop = followingNow ? stops.indexOf(sync!.currentIndex!) : null
+  const current = liveStop ?? position ?? 0
+  // While following, your own position tracks the conductor's, so you stay on
+  // that song when they leave. Adjusted during render, not in an effect.
+  if (liveStop != null && liveStop !== position) setPosition(liveStop)
   const itemIndex = stops[current]
   const item = itemIndex != null ? items[itemIndex] : undefined
   const next = stops[current + 1] != null ? items[stops[current + 1]] : undefined
@@ -110,6 +111,23 @@ export function PublicLiveViewPage() {
   const songNumber = (index: number) => items.slice(0, index + 1).filter((i) => i.type === 'song').length
   const sectionOf = (index: number) => items.slice(0, index).findLast(isMarker)
 
+  // Shown in the header or at the bottom, depending on the screen's orientation.
+  const controls = (
+    <>
+      <IconButton label="Previous" onClick={() => go(current - 1)} disabled={current <= 0} className="portrait:w-12 portrait:bg-white/10">
+        <ChevronLeftIcon size={20} />
+      </IconButton>
+      {live && !followingNow && (
+        <button type="button" onClick={() => setFollowing(true)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-violet px-4 text-sm font-semibold landscape:sm:flex-none">
+          Back to live
+        </button>
+      )}
+      <IconButton label="Next" onClick={() => go(current + 1)} disabled={current >= stops.length - 1} className="portrait:w-12 portrait:bg-white/10">
+        <ChevronRightIcon size={20} />
+      </IconButton>
+    </>
+  )
+
   return (
     <Frame>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
@@ -136,19 +154,8 @@ export function PublicLiveViewPage() {
             )}
           </div>
         </div>
-        <div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
-          <IconButton label="Previous" onClick={() => go(current - 1)} disabled={current <= 0}>
-            <ChevronLeftIcon size={20} />
-          </IconButton>
-          {live && !followingNow && (
-            <button type="button" onClick={() => setFollowing(true)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-violet px-4 text-sm font-semibold sm:flex-none">
-              Back to live
-            </button>
-          )}
-          <IconButton label="Next" onClick={() => go(current + 1)} disabled={current >= stops.length - 1}>
-            <ChevronRightIcon size={20} />
-          </IconButton>
-        </div>
+        {/* Landscape: the controls are up here, beside the title. */}
+        <div className="flex items-center gap-2 portrait:hidden">{controls}</div>
       </header>
 
       {!connected && live && <div className="bg-ember/20 px-4 py-1.5 text-center text-sm text-[#ffc2ad]">Reconnecting… your screen may be behind</div>}
@@ -166,10 +173,13 @@ export function PublicLiveViewPage() {
           currentId={itemIndex != null ? String(itemIndex) : undefined}
           onSelect={(id) => go(stops.indexOf(Number(id)))}
         />
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pt-10">
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 pt-6 pb-6 sm:px-8 sm:pt-10 landscape:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {item ? <Current item={item} number={songNumber(itemIndex!)} section={sectionOf(itemIndex!)} /> : <p className="text-white/60">This setlist is empty.</p>}
         </main>
       </div>
+
+      {/* Portrait (phones): the controls are at the bottom, in reach of a thumb. */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6 landscape:hidden">{controls}</div>
     </Frame>
   )
 }
@@ -216,7 +226,7 @@ function Current({ item, number, section }: { item: PublicItem; number: number; 
         {label}
         <span>#{number}</span>
       </div>
-      <h1 className={['text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl', item.liveStatus === 'skipped' ? 'text-white/40 line-through' : ''].join(' ')}>{titleOf(item)}</h1>
+      <h1 className={['text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-7xl sm:leading-[1.05]', item.liveStatus === 'skipped' ? 'text-white/40 line-through' : ''].join(' ')}>{titleOf(item)}</h1>
       {item.artist && <div className="mt-2 text-xl text-white/55">{item.artist}</div>}
       {chips.length > 0 && (
         <dl className="mt-6 flex flex-wrap gap-3">

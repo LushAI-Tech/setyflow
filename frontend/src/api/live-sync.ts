@@ -8,6 +8,8 @@ import { setlistKeys } from './setlists'
 export interface LiveSyncState {
   active: boolean
   conductor: { id: string; displayName: string } | null
+  /** Whether the conductor has live view open: if not, there's nobody to follow. */
+  conductorPresent: boolean
   /** The item the conductor is on; null before they move. */
   currentItemId: string | null
   updatedAt: string | null
@@ -18,7 +20,7 @@ export interface Conductor {
   displayName: string
 }
 
-const OFF: LiveSyncState = { active: false, conductor: null, currentItemId: null, updatedAt: null }
+const OFF: LiveSyncState = { active: false, conductor: null, conductorPresent: false, currentItemId: null, updatedAt: null }
 
 export const liveSyncKeys = {
   state: (setlistId: string) => [...setlistKeys.all, 'live-sync', setlistId] as const,

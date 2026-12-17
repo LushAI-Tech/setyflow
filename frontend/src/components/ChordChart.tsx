@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { parseChordPro, semitonesBetween, transposeKey } from '../lib/music'
+import { chartWords, parseChordPro, semitonesBetween, transposeKey } from '../lib/music'
 
 /**
  * Renders a ChordPro chart with each chord above the syllable it falls on.
@@ -20,14 +20,14 @@ export function ChordChart({
   const chart = useMemo(() => parseChordPro(source, shift, toKey), [source, shift, toKey])
 
   return (
-    <div className={['font-mono leading-snug', size === 'lg' ? 'text-xl sm:text-2xl' : 'text-sm sm:text-base'].join(' ')}>
+    <div className={['font-chart leading-snug wrap-anywhere', size === 'lg' ? 'text-[19px] sm:text-[1.625rem]' : 'text-base sm:text-lg'].join(' ')}>
       {chart.blocks.map((block, b) => (
         <section
           key={b}
           className={[
             'mb-5',
             block.kind === 'chorus' ? 'border-l-2 border-violet pl-4' : '',
-            block.kind === 'tab' ? 'overflow-x-auto whitespace-pre text-white/80' : '',
+            block.kind === 'tab' ? 'overflow-x-auto font-mono text-[0.85em] whitespace-pre text-white/80' : '',
           ].join(' ')}
         >
           {(block.label || block.kind === 'chorus') && (
@@ -46,12 +46,19 @@ export function ChordChart({
             }
             if (line.kind === 'section') return <div key={l}>{line.label}</div>
             const hasChords = line.segments.some((s) => s.chord)
+            // Tabs only make sense unwrapped: their section scrolls sideways instead.
+            if (block.kind === 'tab') return <div key={l}>{line.segments.map((s) => s.text).join('')}</div>
+            if (!hasChords) return <div key={l} className="whitespace-pre-wrap">{line.segments.map((s) => s.text).join('')}</div>
             return (
               <div key={l} className="flex flex-wrap items-end">
-                {line.segments.map((seg, s) => (
-                  <span key={s} className="inline-flex flex-col whitespace-pre">
-                    {hasChords && <span className="mt-[0.5em] -mb-[0.2em] min-h-[1em] pr-2 text-[0.8em] leading-none font-semibold text-gold">{seg.chord ?? ' '}</span>}
-                    <span>{seg.text || (seg.chord ? ' ' : '')}</span>
+                {chartWords(line.segments).map((word, w) => (
+                  <span key={w} className="inline-flex max-w-full items-end">
+                    {word.map((seg, s) => (
+                      <span key={s} className="inline-flex min-w-0 flex-col whitespace-break-spaces">
+                        <span className="mt-[0.5em] -mb-[0.2em] min-h-[1em] pr-2 text-[0.8em] leading-none font-semibold whitespace-pre text-gold">{seg.chord ?? ' '}</span>
+                        <span>{seg.text || ' '}</span>
+                      </span>
+                    ))}
                   </span>
                 ))}
               </div>

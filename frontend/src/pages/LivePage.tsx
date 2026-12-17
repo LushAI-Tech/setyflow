@@ -34,10 +34,14 @@ function rememberSyncOff(setlistId: string, off: boolean) {
   else sessionStorage.removeItem(syncOffKey(setlistId))
 }
 
-/** First item still to play, so reopening live mode resumes where the band is. */
+/**
+ * First item still to play, so reopening live mode resumes where the band is;
+ * back to the first once every song is done.
+ */
 const resumeIndex = (items: SetlistItem[]) => {
   const lastDone = items.findLastIndex((i) => i.liveStatus !== 'planned')
-  return Math.min(Math.max(lastDone + 1, 0), Math.max(items.length - 1, 0))
+  const songsLeft = items.slice(lastDone + 1).some((i) => i.type === 'song')
+  return songsLeft ? lastDone + 1 : 0
 }
 
 export function LivePage() {
@@ -70,8 +74,11 @@ export function LivePage() {
   const syncOn = !!syncState?.active
   const conducting = syncOn && !!me && syncState?.conductor?.id === me.id
   const syncIndex = syncOn && syncState?.currentItemId ? items.findIndex((i) => i.id === syncState.currentItemId) : -1
-  const followingNow = syncOn && !conducting && following
-  const current = followingNow && syncIndex >= 0 ? syncIndex : (index ?? resumeIndex(items))
+  // Sync stays on when the conductor just closes live view: nobody to follow then.
+  const led = syncOn && !conducting && syncState?.conductorPresent !== false
+  const followingNow = led && following
+  // A conductor who reloads mid-show picks up where everyone is.
+  const current = (followingNow || (conducting && index === null)) && syncIndex >= 0 ? syncIndex : (index ?? resumeIndex(items))
   const count = items.length
 
   // While following, your own position tracks the conductor's, so you stay on
@@ -90,9 +97,9 @@ export function LivePage() {
       const id = items[target]?.id
       if (conducting && id) sendPosition(id)
       // A follower moving on their own stops following until they come back.
-      else if (syncOn) setFollowing(false)
+      else if (led) setFollowing(false)
     },
-    [count, items, conducting, syncOn, sendPosition],
+    [count, items, conducting, led, sendPosition],
   )
 
   const editable = can(query.data?.myRole, 'editor')
@@ -119,6 +126,13 @@ export function LivePage() {
     autoStarted.current = true
     startConducting()
   }, [isOwner, query.isSuccess, sync.isSuccess, sync.data, startSyncPending, setlistId, startConducting])
+
+  // Conducting with no position yet (just back in live view): everyone comes to you.
+  const currentId = item?.id
+  const needsPosition = conducting && !syncState?.currentItemId && !setPosition.isPending && !setPosition.isError
+  useEffect(() => {
+    if (needsPosition && currentId) sendPosition(currentId)
+  }, [needsPosition, currentId, sendPosition])
 
   const mark = useCallback(
     (liveStatus: 'played' | 'skipped') => {
@@ -155,16 +169,43 @@ export function LivePage() {
   const played = items.filter((i) => i.type === 'song' && i.liveStatus === 'played').length
   const next = items[current + 1]
 
+  // Shown in the header or at the bottom, depending on the screen's orientation.
+  const controls = (
+    <>
+      <IconButton label="Previous" onClick={() => go(current - 1)} disabled={current === 0} className="portrait:w-12 portrait:bg-white/10">
+        <ChevronLeftIcon size={20} />
+      </IconButton>
+      {item?.type === 'song' && editable && !led ? (
+        <>
+          <button type="button" onClick={() => mark('skipped')} className="flex h-10 items-center gap-1.5 rounded-full border border-white/25 px-4 text-sm font-medium text-white/80 transition hover:bg-white/10">
+            <SkipIcon size={16} /> Skip
+          </button>
+          <button type="button" onClick={() => mark('played')} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold whitespace-nowrap text-ink transition active:scale-[0.98] landscape:sm:flex-none landscape:lg:w-[300px]">
+            <CheckIcon size={16} /> Played{next ? ', next' : ''}
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => go(current + 1)}
+          disabled={current >= count - 1}
+          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink transition active:scale-[0.98] disabled:opacity-40 landscape:sm:flex-none landscape:lg:w-[300px]"
+        >
+          Next <ChevronRightIcon size={16} />
+        </button>
+      )}
+    </>
+  )
+
   return (
     <LiveFrame>
-      {/* Everything on stage is up here, so the chart below gets the whole screen. */}
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
         <Link to={`/setlists/${setlist.id}`} aria-label="Exit live mode" className="grid size-10 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
           <XIcon />
         </Link>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{setlist.name}</div>
-          <div className="flex min-w-0 items-center gap-1.5 text-sm text-white/55 tabular-nums">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden text-sm whitespace-nowrap text-white/55 tabular-nums">
             <span className="shrink-0">
               {played}/{songTotal} played
             </span>
@@ -189,37 +230,15 @@ export function LivePage() {
           </div>
         </div>
 
-        {/* Stage controls: beside the title when there's room, a full row under it on narrow phones. */}
-        <div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
-          <IconButton label="Previous" onClick={() => go(current - 1)} disabled={current === 0}>
-            <ChevronLeftIcon size={20} />
-          </IconButton>
-          {item?.type === 'song' && editable && (!syncOn || conducting) ? (
-            <>
-              <button type="button" onClick={() => mark('skipped')} className="flex h-10 items-center gap-1.5 rounded-full border border-white/25 px-4 text-sm font-medium text-white/80 transition hover:bg-white/10">
-                <SkipIcon size={16} /> Skip
-              </button>
-              <button type="button" onClick={() => mark('played')} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold whitespace-nowrap text-ink transition active:scale-[0.98] sm:flex-none lg:w-[300px]">
-                <CheckIcon size={16} /> Played{next ? ', next' : ''}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => go(current + 1)}
-              disabled={current >= count - 1}
-              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink transition active:scale-[0.98] disabled:opacity-40 sm:flex-none lg:w-[300px]"
-            >
-              Next <ChevronRightIcon size={16} />
-            </button>
-          )}
-        </div>
+        {/* Landscape: the controls are up here, beside the title. */}
+        <div className="flex items-center gap-2 portrait:hidden">{controls}</div>
 
         <div className="flex shrink-0 items-center gap-2">
           {isOwner && (
             <button
               type="button"
               role="switch"
+              aria-label="Sync to conductor"
               aria-checked={syncOn}
               disabled={startSync.isPending || stopSync.isPending}
               onClick={() => {
@@ -236,7 +255,9 @@ export function LivePage() {
               <span aria-hidden className={['relative h-7 w-12 rounded-full transition', syncOn ? 'bg-violet' : 'bg-white/20'].join(' ')}>
                 <span className={['absolute top-1 size-5 rounded-full bg-white shadow transition-all', syncOn ? 'left-6' : 'left-1'].join(' ')} />
               </span>
-              Sync to conductor
+              {/* Short on phones, so the setlist's name fits beside it. */}
+              <span className="sm:hidden landscape:hidden">Sync</span>
+              <span className="hidden sm:inline landscape:inline">Sync to conductor</span>
             </button>
           )}
           {editable && (
@@ -263,6 +284,7 @@ export function LivePage() {
         <SyncBar
           conductorName={syncState?.conductor?.displayName ?? 'The conductor'}
           conducting={conducting}
+          conductorHere={led}
           following={followingNow}
           connected={syncConnected}
           canHandOver={isOwner}
@@ -302,19 +324,21 @@ export function LivePage() {
             </Alert>
           )}
 
-          <main className="flex-1 overflow-y-auto px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pt-10 sm:pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+          <main className="flex-1 overflow-y-auto px-4 pt-6 pb-6 sm:px-8 sm:pt-10 sm:pb-10 landscape:pb-[max(1.5rem,env(safe-area-inset-bottom))] landscape:sm:pb-[max(2.5rem,env(safe-area-inset-bottom))]">
             {item ? (
               <CurrentItem
                 item={item}
                 number={numbers.get(item.id)}
                 section={sections.get(item.id)}
-                onKeyChange={item.type === 'song' && editable && (!syncOn || conducting) ? (key) => update.mutate({ itemId: item.id, key }) : undefined}
+                onKeyChange={item.type === 'song' && editable && !led ? (key) => update.mutate({ itemId: item.id, key }) : undefined}
               />
             ) : <p className="text-white/60">This setlist is empty.</p>}
           </main>
         </div>
       </div>
 
+      {/* Portrait (phones): the controls are at the bottom, in reach of a thumb. */}
+      <div className="flex shrink-0 items-center gap-2 border-t border-white/10 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6 landscape:hidden">{controls}</div>
     </LiveFrame>
   )
 }
@@ -342,6 +366,7 @@ function sectionsOf(items: SetlistItem[]): Map<string, Section> {
 function SyncBar({
   conductorName,
   conducting,
+  conductorHere,
   following,
   connected,
   canHandOver,
@@ -350,6 +375,8 @@ function SyncBar({
 }: {
   conductorName: string
   conducting: boolean
+  /** Someone else is conducting and has live view open. */
+  conductorHere: boolean
   following: boolean
   connected: boolean
   canHandOver: boolean
@@ -357,13 +384,13 @@ function SyncBar({
   onHandOver: () => void
 }) {
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-violet/30 bg-violet/15 px-4 py-2 text-sm sm:px-6">
+    <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-violet/30 bg-violet/15 px-3 py-1 text-xs sm:gap-x-3 sm:px-6 sm:py-1.5 sm:text-sm">
       <span className="flex items-center gap-2 font-medium">
         <span aria-hidden className={['size-2 rounded-full', connected ? 'animate-pulse bg-violet' : 'bg-gold'].join(' ')} />
-        {conducting ? 'You’re conducting: everyone follows you' : following ? `Following ${conductorName}` : `Looking around on your own · ${conductorName} is conducting`}
+        {conducting ? 'You’re conducting: everyone follows you' : !conductorHere ? `${conductorName} isn’t in live view: move on your own` : following ? `Following ${conductorName}` : `Looking around on your own · ${conductorName} is conducting`}
       </span>
       {!connected && <span className="text-xs font-medium text-gold">Reconnecting… your screen may be behind</span>}
-      {!conducting && !following && (
+      {conductorHere && !following && (
         <button type="button" onClick={onBack} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink">
           Back to {conductorName}
         </button>
@@ -503,7 +530,7 @@ function CurrentItem({
         {sectionLabel}
         <span>#{number}</span>
       </div>
-      <h1 className={['text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl', item.liveStatus === 'skipped' ? 'text-white/40 line-through' : ''].join(' ')}>{e.title}</h1>
+      <h1 className={['text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-7xl sm:leading-[1.05]', item.liveStatus === 'skipped' ? 'text-white/40 line-through' : ''].join(' ')}>{e.title}</h1>
       {item.song?.artist && <div className="mt-2 text-xl text-white/55">{item.song.artist}</div>}
 
       {(chips.length > 0 || e.key) && (

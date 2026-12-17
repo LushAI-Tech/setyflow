@@ -181,6 +181,33 @@ export function parseChordPro(source: string, semitones = 0, targetKey?: string 
   return chart
 }
 
+/**
+ * Splits a lyric line into words, so it can wrap between them. A word keeps its
+ * trailing space, and stays whole when a chord falls inside it (`dam[G]chhan`).
+ * Short words under a long chord stay together, so the chord doesn't push them apart.
+ */
+export function chartWords(segments: ChordSegment[]): ChordSegment[][] {
+  const words: ChordSegment[][] = []
+  let open = false
+  for (const { chord, text } of segments) {
+    // About how many letters fit under the chord: it's smaller than the lyrics but
+    // bold, with wide letters and a gap after it.
+    const room = chord ? Math.ceil(chord.length * 1.1) + 2 : 0
+    const pieces: string[] = []
+    for (const part of text.match(/\s*\S+\s*|\s+/g) ?? ['']) {
+      if (pieces.length === 1 && pieces[0].length < room) pieces[0] += part
+      else pieces.push(part)
+    }
+    pieces.forEach((piece, i) => {
+      const segment = { chord: i === 0 ? chord : null, text: piece }
+      if (open && !/^\s/.test(piece)) words[words.length - 1].push(segment)
+      else words.push([segment])
+      open = /\S$/.test(piece)
+    })
+  }
+  return words
+}
+
 /* ---------------- durations ---------------- */
 
 /** `245` → `4:05`; `3725` → `1:02:05`. */

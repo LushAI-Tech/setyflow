@@ -18,7 +18,8 @@ export function ThemePicker<T extends string = (typeof SONG_THEMES)[number]['val
   className = '',
 }: {
   value: string
-  onChange: (theme: T) => void
+  /** `T` comes from `options`, so a state setter can be passed as is. */
+  onChange: (theme: NoInfer<T>) => void
   options?: { value: T; label: string }[]
   hint?: string
   error?: string

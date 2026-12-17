@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { defer, finalize, type Observable, Subject } from 'rxjs';
 
 /** What every live view of a setlist shows while "Sync to conductor" is on. */
 export interface LiveSyncState {
   active: boolean;
   conductor: { id: string; displayName: string } | null;
+  /** Whether the conductor has live view open: if not, there's nobody to follow. */
+  conductorPresent: boolean;
   /** The item the conductor is on, or null before they move. */
   currentItemId: string | null;
   updatedAt: Date | null;
@@ -26,8 +28,21 @@ export const isItemsChanged = (m: LiveMessage): m is ItemsChanged =>
  * already assumes); with several, publish through Postgres LISTEN/NOTIFY.
  */
 @Injectable()
-export class LiveSyncHub {
+export class LiveSyncHub implements OnModuleDestroy {
   private readonly channels = new Map<string, Subject<LiveMessage>>();
+  /** Open live views by setlist and user, kept for `graceMs` after the last one closes. */
+  private readonly views = new Map<
+    string,
+    { open: number; leaving?: NodeJS.Timeout }
+  >();
+  private readonly departures = new Subject<{
+    setlistId: string;
+    userId: string;
+  }>();
+  /** Someone closed their last live view of a setlist, and didn't come back in time. */
+  readonly left = this.departures.asObservable();
+  /** A dropped connection or a reload within this time doesn't count as leaving. */
+  graceMs = 60_000;
 
   publish(setlistId: string, state: LiveSyncState): void {
     this.channels.get(setlistId)?.next(state);
@@ -56,6 +71,46 @@ export class LiveSyncHub {
         }),
       );
     });
+  }
+
+  /**
+   * Records that `userId` opened a live view. `arrived` is false if they already
+   * had one open (or just closed it). Call `leave` when this one closes.
+   */
+  enter(
+    setlistId: string,
+    userId: string,
+  ): { arrived: boolean; leave: () => void } {
+    const key = `${setlistId}:${userId}`;
+    let view = this.views.get(key);
+    const arrived = !view;
+    if (view) {
+      clearTimeout(view.leaving);
+      view.open++;
+    } else {
+      view = { open: 1 };
+      this.views.set(key, view);
+    }
+    const entered = view;
+    const leave = () => {
+      if (--entered.open > 0) return;
+      entered.leaving = setTimeout(() => {
+        this.views.delete(key);
+        this.departures.next({ setlistId, userId });
+      }, this.graceMs);
+      entered.leaving.unref();
+    };
+    return { arrived, leave };
+  }
+
+  /** Whether `userId` has the setlist's live view open, or only just closed it. */
+  isPresent(setlistId: string, userId: string): boolean {
+    return this.views.has(`${setlistId}:${userId}`);
+  }
+
+  onModuleDestroy() {
+    for (const view of this.views.values()) clearTimeout(view.leaving);
+    this.departures.complete();
   }
 
   /** Setlists with someone listening (for tests). */

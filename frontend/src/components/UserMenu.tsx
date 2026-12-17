@@ -27,7 +27,7 @@ export function UserMenu() {
   const menu = useRef<HTMLDivElement>(null)
   const menuId = useId()
 
-  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]:not([disabled])') ?? [])]
+  const items = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]:not([disabled])') ?? [])
   const close = (refocus = true) => {
     setOpen(false)
     if (refocus) button.current?.focus()

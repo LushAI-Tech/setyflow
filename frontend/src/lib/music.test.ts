@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  chartWords,
   formatDuration,
   TIME_SIGNATURES,
   timeSignatureOptions,
@@ -124,5 +125,30 @@ describe('timeSignatureOptions', () => {
 
   it("keeps a song's unusual signature on offer", () => {
     expect(timeSignatureOptions('11/8')).toEqual([...TIME_SIGNATURES, '11/8'])
+  })
+})
+
+describe('chartWords', () => {
+  const words = (line: string) => {
+    const [first] = parseChordPro(line).blocks[0].lines
+    if (first.kind !== 'lyrics') throw new Error('Not a lyric line')
+    return chartWords(first.segments).map((w) => w.map((s) => (s.chord ? `[${s.chord}]` : '') + s.text).join('|'))
+  }
+
+  it('splits lines between words', () => {
+    expect(words('[G]Morning on the [C]water')).toEqual(['[G]Morning ', 'on ', 'the ', '[C]water'])
+  })
+
+  it('keeps a word whole when a chord falls inside it', () => {
+    expect(words('over the wa[G]ter now')).toEqual(['over ', 'the ', 'wa|[G]ter ', 'now'])
+  })
+
+  it('keeps short words together under a long chord', () => {
+    expect(words('[F#m7/B]I am on my way')).toEqual(['[F#m7/B]I am on my ', 'way'])
+  })
+
+  it('keeps chords without words, and every character', () => {
+    expect(words('[G] [C] [D]')).toEqual(['[G] ', '[C] ', '[D]'])
+    expect(words('  two  spaces[A]').join('')).toBe('  two  spaces|[A]')
   })
 })

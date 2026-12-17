@@ -2,16 +2,19 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   type MessageEvent,
   NotFoundException,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import {
   concatMap,
   defer,
   endWith,
   filter,
+  finalize,
   from,
   ignoreElements,
   interval,
@@ -47,12 +50,15 @@ import type { StartLiveSyncDto } from './setlists.schemas.js';
 const STREAM_LIFETIME_MS = 15 * 60_000;
 /** Keeps proxies from closing a stream that's quiet between songs. */
 const HEARTBEAT_MS = 25_000;
+/** A position this old is from an earlier show: a conductor coming back doesn't resume it. */
+const STALE_POSITION_MS = 6 * 60 * 60_000;
 /** Marks a subscriber whose access is gone: the stream ends there. */
 const REVOKED = Symbol('revoked');
 
 const OFF: LiveSyncState = {
   active: false,
   conductor: null,
+  conductorPresent: false,
   currentItemId: null,
   updatedAt: null,
 };
@@ -63,12 +69,20 @@ const OFF: LiveSyncState = {
  * conductor's moves reach every open live view at once.
  */
 @Injectable()
-export class LiveSyncService {
+export class LiveSyncService implements OnModuleInit {
+  private readonly logger = new Logger(LiveSyncService.name);
+
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly access: SetlistAccess,
     private readonly hub: LiveSyncHub,
   ) {}
+
+  onModuleInit() {
+    this.hub.left.subscribe(({ setlistId, userId }) => {
+      void this.conductorLeft(setlistId, userId);
+    });
+  }
 
   /** Viewer. The current sync state. */
   async get(setlistId: string, userId: string): Promise<LiveSyncState> {
@@ -170,6 +184,8 @@ export class LiveSyncService {
   ): Promise<Observable<MessageEvent>> {
     const { setlist } = await this.access.require(setlistId, userId, 'viewer');
     return defer(() => {
+      const { arrived, leave } = this.hub.enter(setlistId, userId);
+      if (arrived) void this.conductorArrived(setlistId, userId);
       // Listen before reading the current state, so no change falls in between;
       // the read is dropped if a change already arrived.
       let changed = false;
@@ -199,15 +215,17 @@ export class LiveSyncService {
       );
       return merge(states, heartbeat).pipe(
         takeUntil(timer(STREAM_LIFETIME_MS)),
+        finalize(leave),
       );
     });
   }
 
   /**
-   * The live stream for a public link: whether sync is on and where the
-   * conductor is, as a position in the public item list (no ids, no names),
-   * and `items` when the setlist changes. Ends once the link is turned off or
-   * replaced (link changes are announced on the hub, so that's at once).
+   * The live stream for a public link: whether someone is conducting now (sync
+   * is on and the conductor has live view open) and where they are, as a
+   * position in the public item list (no ids, no names), and `items` when the
+   * setlist changes. Ends once the link is turned off or replaced (link changes
+   * are announced on the hub, so that's at once).
    */
   async publicEvents(token: string): Promise<Observable<MessageEvent>> {
     const setlistId = await this.publicSetlistId(token);
@@ -252,8 +270,10 @@ export class LiveSyncService {
     setlistId: string,
     state: LiveSyncState,
   ): Promise<{ active: boolean; currentIndex: number | null }> {
-    if (!state.active || !state.currentItemId) {
-      return { active: state.active, currentIndex: null };
+    // Sync stays on when the conductor just closes live view: nobody to follow then.
+    const conducting = state.active && state.conductorPresent;
+    if (!conducting || !state.currentItemId) {
+      return { active: conducting, currentIndex: null };
     }
     const order = await this.db
       .select({ id: setlistItems.id })
@@ -279,9 +299,63 @@ export class LiveSyncService {
     return {
       active: true,
       conductor: { id: row.conductorId, displayName: row.conductorName },
+      conductorPresent: this.hub.isPresent(setlistId, row.conductorId),
       currentItemId: row.currentItemId,
       updatedAt: row.updatedAt,
     };
+  }
+
+  /**
+   * If `userId` conducts, tells everyone they're here. A position left from an
+   * earlier show (the server restarted before it was cleared) is dropped first.
+   */
+  private async conductorArrived(setlistId: string, userId: string) {
+    try {
+      await this.db
+        .update(setlistLiveSync)
+        .set({ currentItemId: null })
+        .where(
+          and(
+            this.conductedBy(setlistId, userId),
+            lt(
+              setlistLiveSync.updatedAt,
+              new Date(Date.now() - STALE_POSITION_MS),
+            ),
+          ),
+        );
+      const state = await this.state(setlistId);
+      if (state.conductor?.id === userId) this.hub.publish(setlistId, state);
+    } catch (error) {
+      this.logger.warn(
+        `Could not announce the conductor: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  /**
+   * If `userId` conducts, forgets their position, so coming back later doesn't
+   * pull everyone to where the last show ended, and tells everyone they left.
+   */
+  private async conductorLeft(setlistId: string, userId: string) {
+    try {
+      const left = await this.db
+        .update(setlistLiveSync)
+        .set({ currentItemId: null })
+        .where(this.conductedBy(setlistId, userId))
+        .returning({ setlistId: setlistLiveSync.setlistId });
+      if (left.length) await this.publish(setlistId);
+    } catch (error) {
+      this.logger.warn(
+        `Could not clear the conductor: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  private conductedBy(setlistId: string, userId: string) {
+    return and(
+      eq(setlistLiveSync.setlistId, setlistId),
+      eq(setlistLiveSync.conductorUserId, userId),
+    );
   }
 
   private async publish(setlistId: string): Promise<LiveSyncState> {

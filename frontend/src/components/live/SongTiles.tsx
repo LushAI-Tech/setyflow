@@ -87,12 +87,14 @@ export function SongTiles({
               {it.type}
             </span>
           )}
-          {it.liveStatus === 'played' && <CheckIcon size={12} className="text-violet" />}
+          {it.liveStatus === 'played' && <CheckIcon size={12} className="shrink-0 text-violet" />}
           {it.liveStatus === 'skipped' && <span className={active ? 'text-ink/50' : 'text-white/40'}>skipped</span>}
+          {/* Portrait (phones): beside the number, so the row of tiles takes less height. */}
+          {song && credit && <span className={['min-w-0 truncate landscape:hidden', active ? 'text-ink/60' : 'text-white/50'].join(' ')}>{credit}</span>}
         </div>
         <div className={['truncate font-medium', it.liveStatus === 'skipped' ? 'line-through' : ''].join(' ')}>{it.title}</div>
         {song && (
-          <div className={['truncate text-xs', active ? 'text-ink/60' : 'text-white/50'].join(' ')}>{credit || ' '}</div>
+          <div className={['truncate text-xs portrait:hidden', active ? 'text-ink/60' : 'text-white/50'].join(' ')}>{credit || ' '}</div>
         )}
       </button>
     )

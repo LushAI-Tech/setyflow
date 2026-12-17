@@ -13,6 +13,7 @@ type Agent = { id: string; email: string; cookie: string };
 type SyncState = {
   active: boolean;
   conductor: { id: string; displayName: string } | null;
+  conductorPresent: boolean;
   currentItemId: string | null;
 };
 
@@ -300,6 +301,10 @@ describe('Live sync to conductor (e2e)', () => {
     await as(owner).put(url()).expect(200);
     await as(owner).put(url('/position'), { itemId: secondItem }).expect(200);
 
+    // Conducting means having live view open.
+    app.get(LiveSyncHub).graceMs = 50;
+    let conductor = await openStream(owner);
+
     // No session: anyone with the link.
     const abort = new AbortController();
     openStreams.add(abort);
@@ -349,6 +354,22 @@ describe('Live sync to conductor (e2e)', () => {
       .expect(200);
     expect(await next()).toMatchObject({ type: 'items' });
 
+    // The conductor closes live view with sync still on: nobody to follow,
+    // until they're back.
+    conductor.close();
+    expect(JSON.parse(((await next()) as { data: string }).data)).toEqual({
+      active: false,
+      currentIndex: null,
+    });
+    // Their old position is forgotten, so nobody jumps back to it.
+    conductor = await openStream(owner);
+    expect(JSON.parse(((await next()) as { data: string }).data)).toEqual({
+      active: true,
+      currentIndex: null,
+    });
+    conductor.close();
+    expect(await next()).toMatchObject({ type: 'sync' });
+
     // A new link retires this one: its stream ends.
     await as(owner).put(`/setlists/${setlistId}/public-link`, {}).expect(200);
     expect(await next()).toBe('end');
@@ -356,6 +377,53 @@ describe('Live sync to conductor (e2e)', () => {
     await request(server())
       .get(`/public/setlists/${publicToken}/live/events`)
       .expect(404);
+  });
+
+  it('tells followers when the conductor leaves live view and comes back', async () => {
+    // The viewer's access was removed above.
+    const listener = await signUp('Follower');
+    await as(owner)
+      .post(`/setlists/${setlistId}/shares`, {
+        email: listener.email,
+        role: 'viewer',
+      })
+      .expect(201);
+    app.get(LiveSyncHub).graceMs = 50;
+    const conductor = await openStream(owner);
+    await as(owner).put(url()).expect(200);
+    await as(owner).put(url('/position'), { itemId: secondItem }).expect(200);
+    const follower = await openStream(listener);
+    expect(await follower.next()).toMatchObject({
+      conductorPresent: true,
+      currentItemId: secondItem,
+    });
+
+    conductor.close();
+    // Sync itself stays on.
+    expect(await follower.next()).toMatchObject({
+      active: true,
+      conductorPresent: false,
+      currentItemId: null,
+    });
+
+    const back = await openStream(owner);
+    expect(await follower.next()).toMatchObject({
+      conductorPresent: true,
+      currentItemId: null,
+    });
+
+    // A reload, within the grace time, keeps the place.
+    app.get(LiveSyncHub).graceMs = 60_000;
+    await as(owner).put(url('/position'), { itemId: secondItem }).expect(200);
+    expect((await follower.next()).currentItemId).toBe(secondItem);
+    back.close();
+    const reloaded = await openStream(owner);
+    expect(await reloaded.next()).toMatchObject({
+      conductorPresent: true,
+      currentItemId: secondItem,
+    });
+    reloaded.close();
+    follower.close();
   });
 
   it('refuses the stream to strangers, and forgets closed channels', async () => {
