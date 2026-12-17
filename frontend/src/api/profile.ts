@@ -11,13 +11,15 @@ function useProfileWrite<T>(request: (input: T) => Promise<User>) {
       queryClient.setQueryData(authKeys.me(), user)
       // Band member lists show names and pictures.
       void queryClient.invalidateQueries({ queryKey: ['bands'] })
+      // So do songs they composed.
+      for (const queryKey of [['writers'], ['songs'], ['setlists'], ['catalog']]) void queryClient.invalidateQueries({ queryKey })
     },
   })
 }
 
 export const useUpdateProfile = () => useProfileWrite((input: { displayName: string }) => api<User>('/me', { method: 'PATCH', body: input }))
 
-/** Send it prepared: a square JPEG (see `AVATAR` on the profile page). */
+/** Send it prepared: a square JPEG (see `PhotoField`). */
 export const useSetAvatar = () =>
   useProfileWrite((image: Blob) => {
     const form = new FormData()
@@ -25,4 +27,4 @@ export const useSetAvatar = () =>
     return api<User>('/me/avatar', { method: 'PUT', body: form })
   })
 
-export const useRemoveAvatar = () => useProfileWrite(() => api<User>('/me/avatar', { method: 'DELETE' }))
+export const useRemoveAvatar = () => useProfileWrite<void>(() => api<User>('/me/avatar', { method: 'DELETE' }))

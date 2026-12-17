@@ -14,20 +14,21 @@ export function ChordChart({
   source: string
   fromKey?: string | null
   toKey?: string | null
-  size?: 'md' | 'lg'
+  /** `print` is for paper: a fixed size, with verses kept whole across pages. */
+  size?: 'md' | 'lg' | 'print'
 }) {
   const shift = fromKey && toKey ? semitonesBetween(fromKey, toKey) : 0
   const chart = useMemo(() => parseChordPro(source, shift, toKey), [source, shift, toKey])
 
   return (
-    <div className={['font-chart leading-snug wrap-anywhere', size === 'lg' ? 'text-[19px] sm:text-[1.625rem]' : 'text-base sm:text-lg'].join(' ')}>
+    <div className={['font-chart leading-snug wrap-anywhere', { md: 'text-base sm:text-lg', lg: 'text-[19px] sm:text-[1.625rem]', print: 'text-[12pt]' }[size]].join(' ')}>
       {chart.blocks.map((block, b) => (
         <section
           key={b}
           className={[
-            'mb-5',
+            size === 'print' ? 'mb-4 break-inside-avoid' : 'mb-5',
             block.kind === 'chorus' ? 'border-l-2 border-violet pl-4' : '',
-            block.kind === 'tab' ? 'overflow-x-auto font-mono text-[0.85em] whitespace-pre text-white/80' : '',
+            block.kind === 'tab' ? `font-mono text-[0.85em] text-white/80 ${size === 'print' ? 'whitespace-pre-wrap' : 'overflow-x-auto whitespace-pre'}` : '',
           ].join(' ')}
         >
           {(block.label || block.kind === 'chorus') && (
@@ -50,7 +51,7 @@ export function ChordChart({
             if (block.kind === 'tab') return <div key={l}>{line.segments.map((s) => s.text).join('')}</div>
             if (!hasChords) return <div key={l} className="whitespace-pre-wrap">{line.segments.map((s) => s.text).join('')}</div>
             return (
-              <div key={l} className="flex flex-wrap items-end">
+              <div key={l} className="flex break-inside-avoid flex-wrap items-end">
                 {chartWords(line.segments).map((word, w) => (
                   <span key={w} className="inline-flex max-w-full items-end">
                     {word.map((seg, s) => (

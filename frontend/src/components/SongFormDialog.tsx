@@ -5,6 +5,7 @@ import type { FormEvent } from 'react'
 import { Alert, Button, Dialog, Select, TextArea, TextField } from '@setlist/design-system'
 import { type Song, type SongInput, type SongTheme, useCreateSong, useUpdateSong } from '../api/songs'
 import { ALL_KEYS, formatDuration, parseDuration, timeSignatureOptions } from '../lib/music'
+import { ComposedBy, type Composer } from './ComposedBy'
 import { ChordChart } from './ChordChart'
 import { ThemePicker } from './ThemePicker'
 import { type CreditDraft, WritersField } from './WritersField'
@@ -57,6 +58,8 @@ export function SongFormDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(song))
   const [credits, setCredits] = useState<CreditDraft[]>(() => song?.writers.map((w) => ({ id: w.id, name: w.name, role: w.role })) ?? [])
+  // New songs only. Picked authors are kept while one is on, in case it's turned off again.
+  const [composer, setComposer] = useState<Composer | null>(null)
   const [localErrors, setLocalErrors] = useState<Partial<Record<keyof Draft | 'writers', string>>>({})
   const [showPreview, setShowPreview] = useState(false)
   // New songs only: offer the catalog's details when the title matches an entry.
@@ -106,7 +109,7 @@ export function SongFormDialog({
     if (!draft.title.trim()) errors.title = 'Give the song a title'
     if (!draft.theme) errors.theme = 'Pick a theme'
     // Required: who wrote it, and what to play.
-    if (!credits.length) errors.writers = 'Add at least one author or composer'
+    if (!composer && !credits.length) errors.writers = 'Add at least one author or composer'
     if (!draft.chart.trim()) errors.chart = 'Add the lyrics and chords'
     const input: SongInput = {
       title: draft.title.trim(),
@@ -122,7 +125,9 @@ export function SongFormDialog({
       referenceUrl: draft.referenceUrl.trim() || null,
       tags: draft.tags.split(',').map((t) => t.trim()).filter(Boolean),
       notes: draft.notes.trim() || null,
-      writers: credits.map((c) => (c.id ? { writerId: c.id, role: c.role } : { name: c.name, role: c.role })),
+      writers: composer
+        ? [composer === 'me' ? { me: true, role: 'words_and_music' } : { band: true, role: 'words_and_music' }]
+        : credits.map((c) => (c.id ? { writerId: c.id, role: c.role } : { name: c.name, role: c.role })),
     }
     setLocalErrors(errors)
     return Object.keys(errors).length ? null : input
@@ -177,8 +182,16 @@ export function SongFormDialog({
           </div>
         )}
         <ThemePicker className="sm:col-span-6" value={draft.theme} onChange={(theme) => set('theme')({ target: { value: theme } })} error={err('theme')} />
-        <div className="sm:col-span-6">
-          <WritersField required value={credits} onChange={setCredits} error={localErrors.writers ?? fieldError(mutation.error, 'writers')} />
+        <div
+          // New songs: one box around both ways to say who wrote it.
+          {...(!song && { role: 'group', 'aria-label': 'Who wrote it' })}
+          className={['sm:col-span-6', song ? '' : 'space-y-4 rounded-2xl border border-white/15 bg-white/5 p-4'].join(' ')}
+        >
+          {!song && <ComposedBy value={composer} onChange={setComposer} bandId={bandId} />}
+          {!song && !composer && (
+            <p className="flex items-center gap-3 text-sm font-medium text-white/60 before:h-px before:flex-1 before:bg-white/15 after:h-px after:flex-1 after:bg-white/15">OR</p>
+          )}
+          {!composer && <WritersField required value={credits} onChange={setCredits} error={localErrors.writers ?? fieldError(mutation.error, 'writers')} />}
         </div>
         <Select className="sm:col-span-2" label="Key" value={draft.key} onChange={set('key')} error={err('key')}>
           <option value="">Not set</option>

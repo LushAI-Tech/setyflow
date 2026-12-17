@@ -1,0 +1,281 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d8223f9b-0d85-4e37-82ed-0104a18190bc",
+  "prevIds": [
+    "a34babc8-5319-424a-a568-32fa241222b5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "photo_url"
+      ],
+      "writes": [
+        "s|col|public.writers.photo_url",
+        "n|col|public.writers.photo_url",
+        "e|col|public.writers.photo_url"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "photo_key"
+      ],
+      "writes": [
+        "s|col|public.writers.photo_key",
+        "n|col|public.writers.photo_key",
+        "e|col|public.writers.photo_key"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "bio"
+      ],
+      "writes": [
+        "s|col|public.writers.bio",
+        "n|col|public.writers.bio",
+        "e|col|public.writers.bio"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "born_year"
+      ],
+      "writes": [
+        "s|col|public.writers.born_year",
+        "n|col|public.writers.born_year",
+        "e|col|public.writers.born_year"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "died_year"
+      ],
+      "writes": [
+        "s|col|public.writers.died_year",
+        "n|col|public.writers.died_year",
+        "e|col|public.writers.died_year"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "origin"
+      ],
+      "writes": [
+        "s|col|public.writers.origin",
+        "n|col|public.writers.origin",
+        "e|col|public.writers.origin"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "website_url"
+      ],
+      "writes": [
+        "s|col|public.writers.website_url",
+        "n|col|public.writers.website_url",
+        "e|col|public.writers.website_url"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "writers"
+      ],
+      "writes": [
+        "s|ck|public.writers.writers_years_order",
+        "n|ck|public.writers.writers_years_order",
+        "e|ck|public.writers.writers_years_order",
+        "n|con|public.writers.writers_years_order"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|col|public.writers.died_year",
+        "n|col|public.writers.born_year"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "photo_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "photo_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "bio",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "born_year",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "died_year",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "origin",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "website_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_years_order",
+        "value": "\"died_year\" >= \"born_year\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

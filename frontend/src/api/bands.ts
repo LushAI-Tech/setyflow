@@ -72,7 +72,8 @@ function useBandWrite<TInput>(fn: (input: TInput) => Promise<Band>) {
     mutationFn: fn,
     onSuccess: (band) => {
       queryClient.setQueryData(bandKeys.detail(band.id), band)
-      void queryClient.invalidateQueries({ queryKey: bandKeys.list() })
+      // Songs the band composed show its name and cover.
+      for (const queryKey of [bandKeys.list(), ['writers'], ['songs'], ['setlists']]) void queryClient.invalidateQueries({ queryKey })
     },
   })
 }

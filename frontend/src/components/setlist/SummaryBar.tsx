@@ -12,8 +12,8 @@ export function SummaryBar({ setlist, action }: { setlist: Setlist; action?: Rea
   const diff = target ? totalDurationSec - target : 0
 
   return (
-    <div className="mb-6 rounded-3xl border border-white/10 bg-white/[0.04] p-5">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+    <div className="mb-6 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4 sm:items-center sm:gap-x-8 sm:gap-y-3">
         <Stat label="Length" value={formatLength(totalDurationSec)} extra={unknownCount > 0 ? `+ ${unknownCount} without a length` : undefined} />
         <Stat label="Songs" value={String(songCount)} />
         {target != null && (
@@ -24,7 +24,7 @@ export function SummaryBar({ setlist, action }: { setlist: Setlist; action?: Rea
             tone={over ? 'ember' : undefined}
           />
         )}
-        {action && <div className="ml-auto">{action}</div>}
+        {action && <div className="w-full sm:ml-auto sm:w-auto">{action}</div>}
       </div>
       {ratio !== null && (
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10" role="meter" aria-label="Length against target" aria-valuemin={0} aria-valuemax={target!} aria-valuenow={totalDurationSec}>
@@ -42,9 +42,9 @@ function Stat({ label, value, extra, tone }: { label: string; value: string; ext
   return (
     <div>
       <div className="text-[11px] tracking-wider text-white/50 uppercase">{label}</div>
-      <div className="text-2xl font-medium tabular-nums">
+      <div className="text-xl font-medium tabular-nums sm:text-2xl">
         {value}
-        {extra && <span className={['ml-2 text-sm font-normal', tone === 'ember' ? 'text-[#ffb39a]' : 'text-white/55'].join(' ')}>{extra}</span>}
+        {extra && <span className={['block text-xs font-normal sm:ml-2 sm:inline sm:text-sm', tone === 'ember' ? 'text-[#ffb39a]' : 'text-white/55'].join(' ')}>{extra}</span>}
       </div>
     </div>
   )

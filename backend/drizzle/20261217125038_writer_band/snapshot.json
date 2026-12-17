@@ -1,0 +1,225 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "85f0bdea-fd57-43fc-98a7-93a2628d1368",
+  "prevIds": [
+    "33fe9dd8-de49-45fd-abb9-6d83909a2345"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "band_id"
+      ],
+      "writes": [
+        "s|col|public.writers.band_id",
+        "n|col|public.writers.band_id",
+        "e|col|public.writers.band_id"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "own_entry"
+      ],
+      "writes": [
+        "s|col|public.writers.own_entry",
+        "n|col|public.writers.own_entry",
+        "e|col|public.writers.own_entry"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "writers",
+        "writers_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.writers_name_unique",
+        "n|idx|public.writers_name_unique",
+        "e|idx|public.writers_name_unique",
+        "n|rel|public.writers_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "1cb7b82fbe849c65"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "writers",
+        "writers_band_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.writers_band_id_unique",
+        "n|idx|public.writers_band_id_unique",
+        "e|idx|public.writers_band_id_unique",
+        "n|rel|public.writers_band_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|col|public.writers.band_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "writers"
+      ],
+      "writes": [
+        "s|fk|public.writers.writers_band_id_bands_id_fkey",
+        "n|fk|public.writers.writers_band_id_bands_id_fkey",
+        "e|fk|public.writers.writers_band_id_bands_id_fkey",
+        "n|con|public.writers.writers_band_id_bands_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|tbl|public.bands",
+        "n|sch|public",
+        "n|col|public.writers.band_id",
+        "n|col|public.bands.id",
+        "e|uniqueness|public.bands.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "writers"
+      ],
+      "writes": [
+        "s|ck|public.writers.writers_one_owner",
+        "n|ck|public.writers.writers_one_owner",
+        "e|ck|public.writers.writers_one_owner",
+        "n|con|public.writers.writers_one_owner"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public",
+        "n|col|public.writers.user_id",
+        "n|col|public.writers.band_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "band_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "own_entry",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_band_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "band_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_band_id_bands_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "band_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "bands",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "writers_one_owner",
+        "value": "\"user_id\" is null or \"band_id\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"writers_name_unique\"]",
+      "set": {
+        "where": "not \"own_entry\""
+      }
+    }
+  ]
+}

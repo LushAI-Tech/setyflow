@@ -8,6 +8,7 @@ import { datePassed } from '../../lib/setlist-format'
 export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; onClose: () => void }) {
   const [name, setName] = useState(setlist.name)
   const [eventDate, setEventDate] = useState(setlist.eventDate ?? '')
+  const [dateMissing, setDateMissing] = useState(false)
   const [venue, setVenue] = useState(setlist.venue ?? '')
   const [target, setTarget] = useState(setlist.targetDurationSec != null ? String(Math.round(setlist.targetDurationSec / 60)) : '')
   const [status, setStatus] = useState<SetlistStatus>(setlist.status)
@@ -20,15 +21,17 @@ export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; o
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    setDateMissing(!eventDate)
     const minutes = target.trim() ? Number(target) : null
     if (minutes !== null && (!Number.isInteger(minutes) || minutes < 0)) {
       return setTargetError('Whole minutes, e.g. 90')
     }
     setTargetError(undefined)
+    if (!eventDate) return
     update.mutate(
       {
         name: name.trim(),
-        eventDate: eventDate || null,
+        eventDate,
         venue: venue.trim() || null,
         targetDurationSec: minutes === null ? null : minutes * 60,
         ...(statusChanged && !passed && { status }),
@@ -54,10 +57,21 @@ export function SetlistDetailsDialog({ setlist, onClose }: { setlist: Setlist; o
         </>
       }
     >
-      <form id="details-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form id="details-form" onSubmit={submit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {top && <Alert className="sm:col-span-2">{top}</Alert>}
-        <TextField className="sm:col-span-2" label="Name" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(update.error, 'name')} maxLength={200} autoFocus />
-        <TextField label="Date" type="date" className="[color-scheme:dark]" value={eventDate} onChange={(e) => setEventDate(e.target.value)} error={fieldError(update.error, 'eventDate')} />
+        <TextField className="sm:col-span-2" label="Name" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(update.error, 'name')} maxLength={200} autoFocus required />
+        <TextField
+          label="Date"
+          type="date"
+          className="[color-scheme:dark]"
+          value={eventDate}
+          onChange={(e) => {
+            setEventDate(e.target.value)
+            setDateMissing(false)
+          }}
+          error={dateMissing ? 'Pick a date' : fieldError(update.error, 'eventDate')}
+          required
+        />
         <TextField label="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} error={fieldError(update.error, 'venue')} maxLength={200} />
         <TextField label="Target length (minutes)" inputMode="numeric" placeholder="90" value={target} onChange={(e) => setTarget(e.target.value)} error={targetError ?? fieldError(update.error, 'targetDurationSec')} />
         <Select

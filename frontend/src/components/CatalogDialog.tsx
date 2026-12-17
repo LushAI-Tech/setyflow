@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useDebouncedValue } from '../lib/use-debounced-value'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -6,13 +6,14 @@ import { Alert, Badge, Button, Dialog, fieldClasses } from '@setlist/design-syst
 import { bandsQueryOptions } from '../api/bands'
 import { type CatalogSong, catalogSearchQueryOptions, useAddFromCatalog } from '../api/catalog'
 import { ALL_LIBRARIES, type Song, songsQueryOptions, songThemeLabel } from '../api/songs'
-import { writerNames } from '../api/writers'
+import { writerNames, writerPath } from '../api/writers'
 import { ApiError } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { formatDuration } from '../lib/music'
 import { CheckIcon, PlusIcon, SearchIcon } from './icons'
 import { useThemeFilter } from '../lib/use-theme-filter'
 import { ThemeFilter } from './ThemeFilter'
+import { VerifiedMark } from './VerifiedMark'
 import { WriterAvatar } from './WriterAvatar'
 
 /** Title and artist, ignoring case and spacing: how "the same song" is told apart. */
@@ -165,23 +166,61 @@ export function CatalogDialog({
   )
 }
 
-/** Title, then artist · year · writers, then key / BPM / length when known. */
-export function CatalogSongSummary({ song }: { song: CatalogSong }) {
+/**
+ * Title, then artist · year · writers, then key / BPM / length when known. The
+ * labels sit beside the title, or under it where this is narrow (by its own
+ * width: it's also used in side panels and dialogs).
+ *
+ * With `adminLinks`, the whole summary opens the song, and each writer's name
+ * opens that writer.
+ */
+export function CatalogSongSummary({ song, adminLinks = false }: { song: CatalogSong; adminLinks?: boolean }) {
   const details = [
     song.key && `Key ${song.key}`,
     song.bpm && `${song.bpm} BPM`,
     song.durationSec != null && formatDuration(song.durationSec),
   ].filter(Boolean)
   return (
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center gap-2">
-        <span className="truncate font-medium">{song.title}</span>
-        {song.theme && <Badge tone="gold">{songThemeLabel(song.theme)}</Badge>}
-        {song.publicDomain && <Badge tone="violet">Public domain</Badge>}
+    <div className="@container relative min-w-0 flex-1">
+      <div className="flex flex-col gap-x-2 gap-y-1 @md:flex-row @md:items-center">
+        <span className="line-clamp-2 min-w-0 font-medium wrap-anywhere @md:line-clamp-none @md:truncate">
+          {adminLinks ? (
+            // Stretched over the summary, so the writers' links can sit on top rather than inside it.
+            <Link to={`/admin/catalog/${song.id}`} className="underline-offset-4 hover:underline after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-violet" aria-label={`Open ${song.title}`}>
+              {song.title}
+            </Link>
+          ) : (
+            song.title
+          )}
+        </span>
+        <div className="flex flex-wrap items-center gap-1 empty:hidden @max-md:*:px-2 @max-md:*:py-px @max-md:*:text-[11px] @md:shrink-0 @md:gap-2">
+          {song.theme && <Badge tone="gold">{songThemeLabel(song.theme)}</Badge>}
+          {song.publicDomain && <Badge tone="violet">Public domain</Badge>}
+        </div>
       </div>
-      <div className="mt-0.5 truncate text-sm text-white/60">
-        {[song.originalArtist, song.year, writerNames(song.writers)].filter(Boolean).join(' · ') || ' '}
-      </div>
+      {adminLinks ? (
+        <div className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-white/60">
+          {(song.originalArtist || song.year) && <span className="max-w-full truncate">{[song.originalArtist, song.year].filter(Boolean).join(' · ')}</span>}
+          {song.writers.length > 0 && (
+            <span className="max-w-full wrap-anywhere">
+              by{' '}
+              {song.writers.map((w, i) => (
+                <Fragment key={w.id}>
+                  {i > 0 && ', '}
+                  <Link to={writerPath(w.id)} className="relative z-10 text-[#d9cfff] underline-offset-4 hover:underline" title={`About ${w.name}`}>
+                    {w.name}
+                  </Link>
+                  {w.verified && <VerifiedMark size={14} className="ml-1" />}
+                </Fragment>
+              ))}
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className="mt-0.5 truncate text-sm text-white/60">
+          {[song.originalArtist, song.year, writerNames(song.writers)].filter(Boolean).join(' · ') || ' '}
+        </div>
+      )}
       {details.length > 0 && <div className="mt-0.5 text-xs text-white/45 tabular-nums">{details.join(' · ')}</div>}
     </div>
   )

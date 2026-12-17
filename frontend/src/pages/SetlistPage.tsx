@@ -18,27 +18,30 @@ import {
   type SetlistItem,
   setlistQueryOptions,
   useDeleteSetlist,
-  useDuplicateSetlist,
   useResetLive,
   useRemoveItem,
   useUpdateSetlist,
   useReorderItems,
 } from '../api/setlists'
 import { PageHeader } from '../components/AppShell'
-import { CheckIcon, CopyIcon, EditIcon, PlayIcon, ShareIcon, TrashIcon, UndoIcon } from '../components/icons'
+import { CheckIcon, CopyIcon, EditIcon, PlayIcon, PrintIcon, ShareIcon, TrashIcon, UndoIcon } from '../components/icons'
+import { type MenuAction, MoreMenu } from '../components/MoreMenu'
 import { BackLink, EmptyState, PageError, PageLoading } from '../components/QueryStates'
 import { errorMessage } from '../lib/errors'
 import { AddItemPanel } from '../components/setlist/AddItemPanel'
+import { DuplicateSetlistDialog } from '../components/setlist/DuplicateSetlistDialog'
 import { ItemEditDialog } from '../components/setlist/ItemEditDialog'
 import { SortableItemRow } from '../components/setlist/ItemRow'
 import { sectionLengths, songNumbers } from '../components/setlist/item-utils'
 import { SetlistDetailsDialog } from '../components/setlist/SetlistDetailsDialog'
 import { ShareDialog } from '../components/setlist/ShareDialog'
+import { SetlistPrint } from '../components/setlist/SetlistPrint'
 import { SummaryBar } from '../components/setlist/SummaryBar'
 import { formatEventDate, statusTone } from '../lib/setlist-format'
 import { useConfirm } from '../lib/use-confirm'
+import { usePrintSheet } from '../lib/use-print-sheet'
 
-type Open = { kind: 'details' } | { kind: 'share' } | { kind: 'item'; item: SetlistItem } | null
+type Open = { kind: 'details' } | { kind: 'duplicate' } | { kind: 'share' } | { kind: 'item'; item: SetlistItem } | null
 
 export function SetlistPage() {
   const { setlistId = '' } = useParams()
@@ -46,7 +49,6 @@ export function SetlistPage() {
   const [open, setOpen] = useState<Open>(null)
   const reorder = useReorderItems(setlistId)
   const removeItem = useRemoveItem(setlistId)
-  const duplicate = useDuplicateSetlist(setlistId)
   const reset = useResetLive(setlistId)
   const setStatus = useUpdateSetlist(setlistId)
   const remove = useDeleteSetlist(setlistId)
@@ -63,6 +65,8 @@ export function SetlistPage() {
   const numbers = useMemo(() => songNumbers(items ?? []), [items])
   const sections = useMemo(() => sectionLengths(items ?? []), [items])
 
+  const sheet = usePrintSheet(query.data?.name, () => (items ?? []).map((i) => i.song?.chart ?? '').join(''))
+
   if (query.isPending) return <PageLoading />
   if (query.isError) return <PageError error={query.error} retry={() => query.refetch()} notFoundLabel="setlist" />
 
@@ -77,7 +81,28 @@ export function SetlistPage() {
     reorder.mutate(arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
   }
 
-  const actionError = reorder.error ?? removeItem.error ?? duplicate.error ?? remove.error ?? reset.error ?? setStatus.error
+  async function onDelete() {
+    const ok = await confirm({
+      title: `Delete “${setlist.name}”?`,
+      description: `${setlist.band ? `It’s deleted for everyone in ${setlist.band.name}. ` : ''}This can’t be undone.`,
+      confirmLabel: 'Delete setlist',
+    })
+    if (ok) remove.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) })
+  }
+
+  // Buttons of their own from small screens up; behind ⋯ on phones.
+  const moreActions: MenuAction[] = [
+    { label: 'Print', icon: <PrintIcon size={16} />, onSelect: () => void sheet.print(), disabled: setlist.items.length === 0 },
+    ...(editable ? [{ label: 'Details', icon: <EditIcon size={16} />, onSelect: () => setOpen({ kind: 'details' }) }] : []),
+    ...(isOwner
+      ? [
+          { label: 'Duplicate', icon: <CopyIcon size={16} />, onSelect: () => setOpen({ kind: 'duplicate' }) },
+          { label: 'Delete', icon: <TrashIcon size={16} />, onSelect: () => void onDelete(), disabled: remove.isPending, tone: 'danger' as const },
+        ]
+      : []),
+  ]
+
+  const actionError = reorder.error ?? removeItem.error ?? remove.error ?? reset.error ?? setStatus.error
   // Played or skipped in live mode: what "Reset played" would clear.
   const marked = setlist.items.filter((i) => i.liveStatus === 'played' || i.liveStatus === 'skipped').length
 
@@ -101,6 +126,7 @@ export function SetlistPage() {
             {editable && setlist.status !== 'performed' && (
               <Button
                 variant="outline"
+                className="max-sm:px-3.5"
                 icon={<CheckIcon size={16} />}
                 disabled={setStatus.isPending}
                 onClick={() => setStatus.mutate({ status: setlist.status === 'draft' ? 'ready' : 'performed' })}
@@ -108,44 +134,15 @@ export function SetlistPage() {
                 {setlist.status === 'draft' ? 'Mark ready' : 'Mark performed'}
               </Button>
             )}
-            <Button variant="outline" icon={<ShareIcon size={16} />} onClick={() => setOpen({ kind: 'share' })}>
+            <Button variant="outline" className="max-sm:px-3.5" icon={<ShareIcon size={16} />} onClick={() => setOpen({ kind: 'share' })}>
               {isOwner ? 'Share' : 'People'}
             </Button>
-            {editable && (
-              <Button variant="outline" icon={<EditIcon size={16} />} onClick={() => setOpen({ kind: 'details' })}>
-                Details
+            {moreActions.map((a) => (
+              <Button key={a.label} variant="outline" className="max-sm:hidden" icon={a.icon} disabled={a.disabled} onClick={a.onSelect}>
+                {a.label}
               </Button>
-            )}
-            {isOwner && (
-              <>
-                <Button
-                  variant="outline"
-                  icon={<CopyIcon size={16} />}
-                  disabled={duplicate.isPending}
-                  onClick={() => duplicate.mutate({}, { onSuccess: (copy) => navigate(`/setlists/${copy.id}`) })}
-                >
-                  Duplicate
-                </Button>
-                <Button
-                  variant="outline"
-                  icon={<TrashIcon size={16} />}
-                  disabled={remove.isPending}
-                  onClick={async () => {
-                    if (
-                      await confirm({
-                        title: `Delete “${setlist.name}”?`,
-                        description: `${setlist.band ? `It’s deleted for everyone in ${setlist.band.name}. ` : ''}This can’t be undone.`,
-                        confirmLabel: 'Delete setlist',
-                      })
-                    ) {
-                      remove.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) })
-                    }
-                  }}
-                >
-                  Delete
-                </Button>
-              </>
-            )}
+            ))}
+            <MoreMenu label="More actions" actions={moreActions} className="ml-auto rounded-full border border-white/50 sm:hidden" />
           </>
         }
       />
@@ -160,6 +157,7 @@ export function SetlistPage() {
             {editable && marked > 0 && (
               <Button
                 variant="outline"
+                className="max-sm:flex-1 max-sm:px-3.5"
                 icon={<UndoIcon size={16} />}
                 disabled={reset.isPending}
                 onClick={async () => {
@@ -175,14 +173,14 @@ export function SetlistPage() {
                 Reset played
               </Button>
             )}
-            <Link to={`/setlists/${setlist.id}/live`} className={buttonClasses({})}>
+            <Link to={`/setlists/${setlist.id}/live`} className={buttonClasses({ className: 'max-sm:flex-1 max-sm:px-3.5' })}>
               <PlayIcon size={16} /> Live mode
             </Link>
           </div>
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-label="Running order">
           {setlist.items.length === 0 ? (
             <EmptyState
@@ -221,7 +219,9 @@ export function SetlistPage() {
         )}
       </div>
 
+      {sheet.ready && <SetlistPrint setlist={setlist} />}
       {open?.kind === 'details' && <SetlistDetailsDialog setlist={setlist} onClose={() => setOpen(null)} />}
+      {open?.kind === 'duplicate' && <DuplicateSetlistDialog setlist={setlist} onClose={() => setOpen(null)} />}
       {open?.kind === 'share' && <ShareDialog setlist={setlist} onClose={() => setOpen(null)} />}
       {open?.kind === 'item' && <ItemEditDialog setlistId={setlist.id} item={open.item} onClose={() => setOpen(null)} />}
     </>

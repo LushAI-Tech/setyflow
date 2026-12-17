@@ -451,7 +451,9 @@ describe('Global song catalog (e2e)', () => {
         .expect(201)
     ).body;
     const setlist = (
-      await as(alice).post('/setlists', { name: 'Sunday' }).expect(201)
+      await as(alice)
+        .post('/setlists', { name: 'Sunday', eventDate: '2099-01-01' })
+        .expect(201)
     ).body;
     const items = `/setlists/${setlist.id}/items`;
 
@@ -487,7 +489,11 @@ describe('Global song catalog (e2e)', () => {
       .body;
     const bandSet = (
       await as(alice)
-        .post('/setlists', { name: 'Band night', bandId: band.id })
+        .post('/setlists', {
+          name: 'Band night',
+          eventDate: '2099-01-01',
+          bandId: band.id,
+        })
         .expect(201)
     ).body;
     const banded = await as(alice)

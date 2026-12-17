@@ -1,0 +1,1 @@
+ALTER TABLE "writers" ADD COLUMN "verified" boolean DEFAULT false NOT NULL;

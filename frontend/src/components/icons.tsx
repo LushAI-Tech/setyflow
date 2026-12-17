@@ -33,9 +33,17 @@ export const GripIcon = (p: IconProps) => (
     {[6, 12, 18].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
   </Icon>
 )
+export const MoreIcon = (p: IconProps) => (
+  <Icon {...p} fill="currentColor" stroke="none">
+    {[5, 12, 19].map((x) => <circle key={x} cx={x} cy="12" r="1.8" />)}
+  </Icon>
+)
 export const PlayIcon = (p: IconProps) => <Icon {...p}><path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor" /></Icon>
 export const ShareIcon = (p: IconProps) => (
   <Icon {...p}><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" /></Icon>
+)
+export const PrintIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M7 14h10v7H7z" /></Icon>
 )
 export const CopyIcon = (p: IconProps) => (
   <Icon {...p}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></Icon>
@@ -58,6 +66,12 @@ export const ChevronLeftIcon = (p: IconProps) => <Icon {...p}><path d="m15 6-6 6
 export const ChevronRightIcon = (p: IconProps) => <Icon {...p}><path d="m9 6 6 6-6 6" /></Icon>
 export const ChevronUpIcon = (p: IconProps) => <Icon {...p}><path d="m6 15 6-6 6 6" /></Icon>
 export const ChevronDownIcon = (p: IconProps) => <Icon {...p}><path d="m6 9 6 6 6-6" /></Icon>
+export const VerifyIcon = (p: IconProps) => (
+  <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.8 2.8L16 9.5" /></Icon>
+)
+export const MergeIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M6 4v4a4 4 0 0 0 4 4h10M6 20v-4a4 4 0 0 1 4-4M16 8l4 4-4 4" /></Icon>
+)
 export const CheckIcon = (p: IconProps) => <Icon {...p}><path d="m5 12 5 5 9-10" /></Icon>
 export const SkipIcon = (p: IconProps) => <Icon {...p}><path d="M6 5v14l9-7-9-7ZM18 5v14" /></Icon>
 export const XIcon = (p: IconProps) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></Icon>

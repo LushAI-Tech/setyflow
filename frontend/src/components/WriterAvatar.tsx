@@ -4,27 +4,27 @@ import { initials, nameHue } from '../lib/initials'
 import { MusicIcon } from './icons'
 
 /**
- * A song's thumbnail: its first writer's picture, or for now their initials
- * on a colour of their own. A song with no writers gets a music note.
- * `imageUrl` is ready for author pictures; until a writer has one, initials show.
+ * A song's thumbnail: its first writer's photo, or their initials
+ * on a colour of their own until they have one. A song with no writers gets a
+ * music note.
  */
 export function WriterAvatar({
   writers,
-  imageUrl,
   size = 'md',
   className = '',
 }: {
-  writers: SongCredit[]
-  imageUrl?: string | null
-  size?: 'sm' | 'md'
+  writers: Pick<SongCredit, 'name' | 'photoUrl'>[]
+  size?: 'sm' | 'md' | 'card' | 'lg'
   className?: string
 }) {
-  const [imageFailed, setImageFailed] = useState(false)
+  // The URL that failed, so a new photo is tried again.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const writer = writers[0]
+  const imageUrl = writer?.photoUrl
   const names = writers.map((w) => w.name).join(', ')
   const box = [
     'grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold tracking-wide select-none',
-    size === 'sm' ? 'size-9 text-xs' : 'size-11 text-sm',
+    { sm: 'size-9 text-xs', md: 'size-11 text-sm', card: 'size-16 text-lg', lg: 'size-24 text-3xl' }[size],
     className,
   ].join(' ')
 
@@ -35,8 +35,8 @@ export function WriterAvatar({
       </span>
     )
   }
-  if (imageUrl && !imageFailed) {
-    return <img src={imageUrl} alt={names} title={names} onError={() => setImageFailed(true)} className={`${box} object-cover`} />
+  if (imageUrl && imageUrl !== failedUrl) {
+    return <img src={imageUrl} alt={names} title={names} onError={() => setFailedUrl(imageUrl)} className={`${box} object-cover`} />
   }
   const hue = nameHue(writer.name)
   return (

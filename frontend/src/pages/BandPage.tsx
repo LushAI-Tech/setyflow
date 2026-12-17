@@ -22,6 +22,7 @@ import { BandCover } from '../components/BandCover'
 import { EditIcon, PlusIcon, TrashIcon } from '../components/icons'
 import { BackLink, PageError, PageLoading } from '../components/QueryStates'
 import { ThemePicker } from '../components/ThemePicker'
+import { Avatar } from '../components/UserMenu'
 import { errorMessage, fieldError } from '../lib/errors'
 import { useAuthStore } from '../stores/auth-store'
 import { useConfirm } from '../lib/use-confirm'
@@ -132,9 +133,7 @@ function MemberRow({ band, member, isMe, onRemove }: { band: Band; member: BandM
 
   return (
     <li className="flex flex-wrap items-center gap-4 px-5 py-4">
-      <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 font-medium">
-        {member.displayName.slice(0, 1).toUpperCase()}
-      </div>
+      <Avatar name={member.displayName} url={member.avatarUrl} size={40} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {member.displayName} {isMe && <span className="text-white/50">(you)</span>}

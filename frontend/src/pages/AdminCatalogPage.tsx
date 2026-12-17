@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useDebouncedValue } from '../lib/use-debounced-value'
 import type { FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Badge, Button, fieldClasses, TextField } from '@setlist/design-system'
+import { Alert, Badge, Button, buttonClasses, fieldClasses, TextField } from '@setlist/design-system'
 import {
   type AdminCatalogSong,
   adminCatalogQueryOptions,
@@ -17,10 +17,11 @@ import {
   useUpdateCatalogSong,
 } from '../api/catalog'
 import { PageHeader } from '../components/AppShell'
+import { type MenuAction, MoreMenu } from '../components/MoreMenu'
 import { CatalogSongSummary } from '../components/CatalogDialog'
 import { WriterAvatar } from '../components/WriterAvatar'
 import { CatalogSongFormDialog } from '../components/CatalogSongFormDialog'
-import { CheckIcon, EditIcon, PlusIcon, SearchIcon, TrashIcon, UndoIcon, XIcon } from '../components/icons'
+import { CheckIcon, EditIcon, PlusIcon, SearchIcon, TrashIcon, UndoIcon, UsersIcon, XIcon } from '../components/icons'
 import { EmptyState, PageError } from '../components/QueryStates'
 import { ApiError } from '../lib/api'
 import { errorMessage, fieldError } from '../lib/errors'
@@ -78,6 +79,35 @@ export function AdminCatalogPage() {
     if (failed.length) setBulkError(`Not published: ${failed.join(' · ')}`)
   }
 
+  async function deleteSong(song: AdminCatalogSong) {
+    const ok = await confirm({
+      title: `Delete “${song.title}” from the catalog?`,
+      description: 'Songs already in people’s libraries keep their copy.',
+      confirmLabel: 'Delete from catalog',
+    })
+    if (ok) remove.mutate(song.id)
+  }
+
+  /** What can be done with a song, by tab: buttons from small screens up, behind ⋯ on phones. */
+  function actionsFor(song: AdminCatalogSong, busy: boolean): (MenuAction & { hint: string; primary?: boolean })[] {
+    const move = (to: CatalogStatus) => () => update.mutate({ id: song.id, status: to })
+    const edit = { label: 'Edit', hint: `Edit ${song.title}`, icon: <EditIcon size={16} />, onSelect: () => setEditing(song) }
+    if (status === 'draft') {
+      return [
+        edit,
+        { label: 'Publish', hint: `Publish ${song.title}`, icon: <CheckIcon size={16} />, onSelect: move('published'), disabled: busy, primary: true },
+        { label: 'Reject', hint: `Reject ${song.title}`, icon: <XIcon size={16} />, onSelect: move('rejected'), disabled: busy },
+      ]
+    }
+    return [
+      edit,
+      status === 'published'
+        ? { label: 'Unpublish', hint: `Unpublish ${song.title}`, icon: <UndoIcon size={16} />, onSelect: move('draft'), disabled: busy }
+        : { label: 'Back to review', hint: `Restore ${song.title}`, icon: <UndoIcon size={16} />, onSelect: move('draft'), disabled: busy },
+      { label: 'Delete', hint: `Delete ${song.title}`, icon: <TrashIcon size={16} />, onSelect: () => void deleteSong(song), disabled: busy, tone: 'danger' },
+    ]
+  }
+
   const rowError = (song: AdminCatalogSong) =>
     update.variables?.id === song.id && update.error
       ? update.error
@@ -93,9 +123,14 @@ export function AdminCatalogPage() {
         title="Song catalog"
         description="Shared facts about well-known songs that everyone can add to their library. Imported songs wait here until you publish them."
         actions={
-          <Button icon={<PlusIcon />} onClick={() => setEditing('new')}>
-            New catalog song
-          </Button>
+          <>
+            <Link to="/admin/catalog/authors" className={buttonClasses({ variant: 'outline' })}>
+              <UsersIcon size={16} /> Authors
+            </Link>
+            <Button icon={<PlusIcon />} onClick={() => setEditing('new')}>
+              New catalog song
+            </Button>
+          </>
         }
       />
 
@@ -111,12 +146,12 @@ export function AdminCatalogPage() {
               aria-selected={status === tab.status}
               onClick={() => changeTab(tab.status)}
               className={[
-                'rounded-full px-4 py-2 text-sm font-medium transition',
+                'rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition max-sm:flex-1 max-sm:px-2 max-sm:text-[13px]',
                 status === tab.status ? 'bg-white text-ink' : 'text-white/70 hover:text-white',
               ].join(' ')}
             >
               {tab.label}
-              {counts && <span className="ml-1.5 tabular-nums opacity-60">{counts[tab.status]}</span>}
+              {counts && <span className="ml-1 tabular-nums opacity-60 sm:ml-1.5">{counts[tab.status]}</span>}
             </button>
           ))}
         </div>
@@ -162,65 +197,28 @@ export function AdminCatalogPage() {
           {list.data.map((song) => {
             const error = rowError(song)
             const busy = (update.isPending && update.variables?.id === song.id) || (remove.isPending && remove.variables === song.id)
+            const actions = actionsFor(song, busy)
             return (
-              <li key={song.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-center gap-4">
+              <li key={song.id} className="px-4 py-3 sm:px-5 sm:py-4">
+                <div className="flex items-center gap-3 sm:gap-4">
                   {status === 'draft' && (
                     <input
                       type="checkbox"
                       aria-label={`Select ${song.title}`}
                       checked={selected.has(song.id)}
                       onChange={() => toggle(song.id)}
-                      className="size-4 accent-violet"
+                      className="size-4 shrink-0 accent-violet"
                     />
                   )}
                   <WriterAvatar writers={song.writers} />
-                  <Link to={`/admin/catalog/${song.id}`} className="min-w-0 flex-1 rounded-lg hover:[&_.font-medium]:underline" aria-label={`Open ${song.title}`}>
-                    <CatalogSongSummary song={song} />
-                  </Link>
-                  <div className="flex shrink-0 flex-wrap gap-1.5">
-                    <Button size="xs" variant="outline" icon={<EditIcon />} onClick={() => setEditing(song)} aria-label={`Edit ${song.title}`}>
-                      Edit
-                    </Button>
-                    {status === 'draft' && (
-                      <>
-                        <Button size="xs" icon={<CheckIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'published' })} aria-label={`Publish ${song.title}`}>
-                          Publish
-                        </Button>
-                        <Button size="xs" variant="outline" icon={<XIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'rejected' })} aria-label={`Reject ${song.title}`}>
-                          Reject
-                        </Button>
-                      </>
-                    )}
-                    {status === 'published' && (
-                      <Button size="xs" variant="outline" icon={<UndoIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'draft' })} aria-label={`Unpublish ${song.title}`}>
-                        Unpublish
+                  <CatalogSongSummary song={song} adminLinks />
+                  <MoreMenu size="sm" className="-mr-2 sm:hidden" label={`Actions for ${song.title}`} actions={actions} />
+                  <div className="hidden shrink-0 gap-1.5 sm:flex">
+                    {actions.map((a) => (
+                      <Button key={a.label} size="xs" variant={a.primary ? 'primary' : 'outline'} icon={a.icon} disabled={a.disabled} onClick={a.onSelect} aria-label={a.hint}>
+                        {a.label}
                       </Button>
-                    )}
-                    {status === 'rejected' && (
-                      <Button size="xs" variant="outline" icon={<UndoIcon />} disabled={busy} onClick={() => update.mutate({ id: song.id, status: 'draft' })} aria-label={`Restore ${song.title}`}>
-                        Back to review
-                      </Button>
-                    )}
-                    {status !== 'draft' && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        icon={<TrashIcon />}
-                        disabled={busy}
-                        aria-label={`Delete ${song.title}`}
-                        onClick={async () => {
-                          const ok = await confirm({
-                            title: `Delete “${song.title}” from the catalog?`,
-                            description: 'Songs already in people’s libraries keep their copy.',
-                            confirmLabel: 'Delete from catalog',
-                          })
-                          if (ok) remove.mutate(song.id)
-                        }}
-                      >
-                        Delete
-                      </Button>
-                    )}
+                    ))}
                   </div>
                 </div>
                 {(song.reviewNote || song.musicbrainzId) && (

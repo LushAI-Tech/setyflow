@@ -5,3 +5,32 @@
   /* Lyrics and chords: easy to read from a distance, compact, and has every Mizo letter (ṭ, â, ê…). */
   --font-chart: "Source Sans 3 Variable", "Source Sans 3", var(--font-sans);
 }
+
+/* A page's paper version (SetlistPrint): hidden on screen, and all that prints. */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html:has(.print-sheet),
+  body:has(> .print-sheet) {
+    background: #fff;
+  }
+
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  .print-sheet {
+    /* Dark ink on white paper: the same classes, with the colours turned around. */
+    --color-white: #000;
+    --color-gold: #4527a0;
+    --color-violet: #4527a0;
+    display: block;
+    color: #000;
+  }
+}

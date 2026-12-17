@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { isUniqueViolation } from '../db/errors.js';
 import { users } from '../db/schema.js';
 import type { Database, User } from '../db/types.js';
+import { renameOwnWriter } from '../writers/own-writer.js';
 
 /** What the API exposes about a user. Never includes the password hash. */
 export interface PublicUser {
@@ -85,17 +86,35 @@ export class UsersRepository {
       .where(eq(users.id, id));
   }
 
-  /** Changes the user's name as others see it. */
+  /**
+   * Changes the user's name as others see it, on songs they composed too
+   * (see `renameOwnWriter`).
+   */
   async updateProfile(
     id: string,
     changes: { displayName: string },
   ): Promise<User> {
-    const [user] = await this.db
-      .update(users)
-      .set(changes)
-      .where(eq(users.id, id))
-      .returning();
-    return user;
+    return this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ displayName: users.displayName })
+        .from(users)
+        .where(eq(users.id, id))
+        .for('update');
+      const [user] = await tx
+        .update(users)
+        .set(changes)
+        .where(eq(users.id, id))
+        .returning();
+      if (current) {
+        await renameOwnWriter(
+          tx,
+          { userId: id },
+          current.displayName,
+          user.displayName,
+        );
+      }
+      return user;
+    });
   }
 
   /**

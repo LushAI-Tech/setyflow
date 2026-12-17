@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fieldClasses, IconButton, RequiredMark } from '@setlist/design-system'
 import { WRITER_ROLE_LABEL, type WriterRole, writersSearchQueryOptions } from '../api/writers'
 import { XIcon } from './icons'
+import { VerifiedMark } from './VerifiedMark'
 
 /** A credit being edited: an existing writer (`id`) or a new name (`id` null, created on save). */
 export interface CreditDraft {
@@ -44,8 +45,8 @@ export function WritersField({
   const exact = (results.data ?? []).some((w) => sameName(w.name, q))
   const canAddNew = q.length > 0 && !exact && !taken(q, null)
   const options = [
-    ...matches.map((w) => ({ key: w.id, label: w.name, credit: { id: w.id, name: w.name } })),
-    ...(canAddNew ? [{ key: '__new', label: `Add “${q}” as a new writer`, credit: { id: null, name: q } }] : []),
+    ...matches.map((w) => ({ key: w.id, label: w.name, verified: w.verified, credit: { id: w.id, name: w.name } })),
+    ...(canAddNew ? [{ key: '__new', label: `Add “${q}” as a new writer`, verified: false, credit: { id: null, name: q } }] : []),
   ]
 
   function add(credit: { id: string | null; name: string }) {
@@ -160,7 +161,7 @@ export function WritersField({
                   option.credit.id ? '' : 'text-violet',
                 ].join(' ')}
               >
-                {option.label}
+                {option.label} {option.verified && <VerifiedMark />}
               </li>
             ))}
           </ul>

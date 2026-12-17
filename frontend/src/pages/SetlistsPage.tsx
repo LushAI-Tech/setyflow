@@ -113,6 +113,7 @@ function CreateSetlistDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
   const [bandId, setBandId] = useState<string | null>(null)
   const [eventDate, setEventDate] = useState('')
+  const [dateMissing, setDateMissing] = useState(false)
   const [venue, setVenue] = useState('')
   const create = useCreateSetlist()
   const navigate = useNavigate()
@@ -121,11 +122,12 @@ function CreateSetlistDialog({ onClose }: { onClose: () => void }) {
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    if (!eventDate) return setDateMissing(true)
     create.mutate(
       {
         name: name.trim(),
         ...(bandId ? { bandId } : {}),
-        ...(eventDate ? { eventDate } : {}),
+        eventDate,
         ...(venue.trim() ? { venue: venue.trim() } : {}),
       },
       { onSuccess: (setlist) => navigate(`/setlists/${setlist.id}`) },
@@ -148,9 +150,9 @@ function CreateSetlistDialog({ onClose }: { onClose: () => void }) {
           </>
         }
       >
-        <form id="setlist-form" onSubmit={submit} className="space-y-4">
+        <form id="setlist-form" onSubmit={submit} noValidate className="space-y-4">
           {topError && <Alert>{topError}</Alert>}
-          <TextField label="Name" placeholder="Friday at The Blue Lantern" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(create.error, 'name')} autoFocus maxLength={200} />
+          <TextField label="Name" placeholder="Friday at The Blue Lantern" value={name} onChange={(e) => setName(e.target.value)} error={fieldError(create.error, 'name')} autoFocus maxLength={200} required />
           {bands.data?.length ? (
             <>
               <OwnerPicker bands={bands.data} value={bandId} onChange={setBandId} />
@@ -174,7 +176,18 @@ function CreateSetlistDialog({ onClose }: { onClose: () => void }) {
             </div>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Date" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} error={fieldError(create.error, 'eventDate')} className="[color-scheme:dark]" />
+            <TextField
+              label="Date"
+              type="date"
+              value={eventDate}
+              onChange={(e) => {
+                setEventDate(e.target.value)
+                setDateMissing(false)
+              }}
+              error={dateMissing ? 'Pick a date' : fieldError(create.error, 'eventDate')}
+              className="[color-scheme:dark]"
+              required
+            />
             <TextField label="Venue" value={venue} onChange={(e) => setVenue(e.target.value)} error={fieldError(create.error, 'venue')} maxLength={200} />
           </div>
         </form>

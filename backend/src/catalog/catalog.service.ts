@@ -64,7 +64,7 @@ export type AdminCatalogSong = CatalogSong & { writers: SongCredit[] };
 export type Library = { bandId: string } | { ownerUserId: string };
 
 /** The database or a transaction. */
-type Runner = Pick<Database, 'select' | 'insert' | 'delete'>;
+type Runner = Pick<Database, 'select' | 'insert' | 'update' | 'delete'>;
 
 const SEARCH_LIMIT = 25;
 const ADMIN_LIST_LIMIT = 200;

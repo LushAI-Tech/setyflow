@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e3d94e3c-f48f-4a55-b296-43173c12addb",
+  "prevIds": [
+    "d8223f9b-0d85-4e37-82ed-0104a18190bc"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "writers",
+        "verified"
+      ],
+      "writes": [
+        "s|col|public.writers.verified",
+        "n|col|public.writers.verified",
+        "e|col|public.writers.verified"
+      ],
+      "reads": [
+        "n|tbl|public.writers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "writers",
+        "name": "verified",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

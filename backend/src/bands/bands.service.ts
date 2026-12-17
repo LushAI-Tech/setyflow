@@ -11,6 +11,7 @@ import { isUniqueViolation } from '../db/errors.js';
 import { bandMembers, bands, users } from '../db/schema.js';
 import type { BandRole, Database } from '../db/types.js';
 import { UsersRepository } from '../users/users.repository.js';
+import { renameOwnWriter } from '../writers/own-writer.js';
 import type {
   AddMemberDto,
   CreateBandDto,
@@ -119,10 +120,20 @@ export class BandsService {
   /** Renames the band or changes its theme. Owner/admin only. */
   async update(bandId: string, userId: string, dto: UpdateBandDto) {
     await this.requireRole(bandId, userId, MANAGERS);
-    await this.db
-      .update(bands)
-      .set({ name: dto.name, theme: dto.theme })
-      .where(eq(bands.id, bandId));
+    await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ name: bands.name })
+        .from(bands)
+        .where(eq(bands.id, bandId))
+        .for('update');
+      await tx
+        .update(bands)
+        .set({ name: dto.name, theme: dto.theme })
+        .where(eq(bands.id, bandId));
+      // Songs it composed show its name too.
+      if (current && dto.name !== undefined)
+        await renameOwnWriter(tx, { bandId }, current.name, dto.name);
+    });
     return this.get(bandId, userId);
   }
 

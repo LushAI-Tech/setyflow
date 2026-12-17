@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Badge, Button, buttonClasses } from '@setlist/design-system'
-import { adminCatalogSongQueryOptions, type CatalogStatus, useDeleteCatalogSong, useUpdateCatalogSong } from '../api/catalog'
+import { adminCatalogSongQueryOptions, CATALOG_STATUS, type CatalogStatus, useDeleteCatalogSong, useUpdateCatalogSong } from '../api/catalog'
 import { songThemeLabel } from '../api/songs'
 import { PageHeader } from '../components/AppShell'
 import { CatalogSongFormDialog } from '../components/CatalogSongFormDialog'
@@ -13,12 +13,6 @@ import { BackLink, PageError, PageLoading } from '../components/QueryStates'
 import { errorMessage } from '../lib/errors'
 import { formatDuration } from '../lib/music'
 import { useConfirm } from '../lib/use-confirm'
-
-const STATUS: Record<CatalogStatus, { label: string; tone: 'green' | 'gold' | 'neutral' }> = {
-  published: { label: 'Published', tone: 'green' },
-  draft: { label: 'To review', tone: 'gold' },
-  rejected: { label: 'Rejected', tone: 'neutral' },
-}
 
 /** A catalog song for admins: its details and chart, like a library song's page. */
 export function AdminCatalogSongPage() {
@@ -53,7 +47,7 @@ export function AdminCatalogSongPage() {
       <PageHeader
         eyebrow={
           <span className="flex flex-wrap items-center gap-2 normal-case tracking-normal">
-            <Badge tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Badge>
+            <Badge tone={CATALOG_STATUS[s.status].tone}>{CATALOG_STATUS[s.status].label}</Badge>
             {s.publicDomain && <Badge tone="violet">Public domain</Badge>}
             {s.theme && <Badge tone="gold">{songThemeLabel(s.theme)}</Badge>}
           </span>
@@ -63,7 +57,7 @@ export function AdminCatalogSongPage() {
           s.originalArtist || s.writers.length ? (
             <>
               {s.originalArtist && <span>Originally by {s.originalArtist}</span>}
-              <Credits writers={s.writers} className="mt-1 text-base" />
+              <Credits writers={s.writers} adminLinks className="mt-1 text-base" />
             </>
           ) : undefined
         }

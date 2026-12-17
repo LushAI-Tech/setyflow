@@ -6,6 +6,10 @@ import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './components
 import { AdminCatalogPage } from './pages/AdminCatalogPage'
 import { AdminCatalogSongPage } from './pages/AdminCatalogSongPage'
 import { AdminCatalogChartPage } from './pages/AdminCatalogChartPage'
+import { AuthorsPage } from './pages/AuthorsPage'
+import { AuthorPage } from './pages/AuthorPage'
+import { AdminAuthorsPage } from './pages/AdminAuthorsPage'
+import { AdminAuthorPage } from './pages/AdminAuthorPage'
 import { BandPage } from './pages/BandPage'
 import { BandsPage } from './pages/BandsPage'
 import { LivePage } from './pages/LivePage'
@@ -48,6 +52,8 @@ function App() {
             <Route path="my-songs/:songId/chart" element={<ChartEditorPage />} />
             {/* Old addresses (bookmarks, history) still land on the right page. */}
             <Route path="songs/*" element={<RenamedRouteRedirect />} />
+            <Route path="authors" element={<AuthorsPage />} />
+            <Route path="authors/:writerId" element={<AuthorPage />} />
             <Route path="my-bands" element={<BandsPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="my-bands/:bandId" element={<BandPage />} />
@@ -58,6 +64,22 @@ function App() {
               element={
                 <RequireAdmin>
                   <AdminCatalogPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="admin/catalog/authors"
+              element={
+                <RequireAdmin>
+                  <AdminAuthorsPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="admin/catalog/authors/:writerId"
+              element={
+                <RequireAdmin>
+                  <AdminAuthorPage />
                 </RequireAdmin>
               }
             />
@@ -88,6 +110,9 @@ function App() {
             }
           />
           {/* Public links: anyone, signed in or not. */}
+          <Route path="/s/:slug/:token" element={<PublicSetlistPage />} />
+          <Route path="/s/:slug/:token/live" element={<PublicLiveViewPage />} />
+          {/* Links without the setlist's name: older ones, and names with no plain letters. */}
           <Route path="/s/:token" element={<PublicSetlistPage />} />
           <Route path="/s/:token/live" element={<PublicLiveViewPage />} />
           <Route

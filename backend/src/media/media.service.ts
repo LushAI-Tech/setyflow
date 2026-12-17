@@ -10,7 +10,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { StorageDisk, type StoredUpload, uploadToDisk } from '@nestjs/storage';
 
 /** The folders images are kept in, one per kind. Keys are `<folder>/<uuid>.<ext>`. */
-export const IMAGE_FOLDERS = ['avatars', 'band-covers'] as const;
+export const IMAGE_FOLDERS = ['avatars', 'band-covers', 'writers'] as const;
 export type ImageFolder = (typeof IMAGE_FOLDERS)[number];
 
 /** Types every browser shows, checked from the file's bytes (not its name or declared type). */

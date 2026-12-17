@@ -23,6 +23,13 @@ export interface CatalogSong {
 
 export type CatalogStatus = 'draft' | 'published' | 'rejected'
 
+/** How each status is labelled. */
+export const CATALOG_STATUS: Record<CatalogStatus, { label: string; tone: 'green' | 'gold' | 'neutral' }> = {
+  published: { label: 'Published', tone: 'green' },
+  draft: { label: 'To review', tone: 'gold' },
+  rejected: { label: 'Rejected', tone: 'neutral' },
+}
+
 /** What admins see: review state and where the entry came from. */
 export interface AdminCatalogSong extends CatalogSong {
   status: CatalogStatus

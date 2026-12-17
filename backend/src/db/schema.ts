@@ -462,23 +462,60 @@ export const writerRole = pgEnum('writer_role', [
 
 /**
  * One shared directory of song writers for every user, so a name is entered
- * once and reused. Names are unique ignoring case; the API trims and collapses
- * spaces before saving. Only names live here: which songs credit a writer
- * stays private to each library.
+ * once and reused. Names are unique ignoring case, except that a user's or
+ * band's own entry (`ownEntry`) may share a name with another writer: two
+ * people can. The API trims and collapses spaces before saving. Which library
+ * songs credit a writer stays private to each library. Admins can add details
+ * (photo, bio, years) from the catalog.
  */
 export const writers = pgTable(
   'writers',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     name: varchar('name', { length: 200 }).notNull(),
+    /** Set by admins: a known author, told apart from names anyone typed in. */
+    verified: boolean('verified').notNull().default(false),
+    photoUrl: text('photo_url'),
+    /** Storage key of the photo, for deleting it when it's replaced. */
+    photoKey: text('photo_key'),
+    bio: text('bio'),
+    bornYear: smallint('born_year'),
+    diedYear: smallint('died_year'),
+    /** Where they're from, as free text ("Olney, England"). */
+    origin: varchar('origin', { length: 200 }),
+    websiteUrl: text('website_url'),
+    /**
+     * The user this writer is, for songs they composed themselves. Their profile
+     * picture shows unless the writer has a photo of its own.
+     */
+    userId: uuid('user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** The band this writer is, for songs it composed. Its cover image shows likewise. */
+    bandId: uuid('band_id').references(() => bands.id, {
+      onDelete: 'set null',
+    }),
+    /**
+     * Made for a user or band. Stays true when they're deleted, so their entry
+     * can't then clash with another writer's name.
+     */
+    ownEntry: boolean('own_entry').notNull().default(false),
     createdBy: uuid('created_by').references(() => users.id, {
       onDelete: 'set null',
     }),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('writers_name_unique').on(sql`lower(${t.name})`),
+    uniqueIndex('writers_name_unique')
+      .on(sql`lower(${t.name})`)
+      .where(sql`not ${t.ownEntry}`),
+    uniqueIndex('writers_user_id_unique').on(t.userId),
+    uniqueIndex('writers_band_id_unique').on(t.bandId),
+    // Not unique: for finding a name among own entries too.
+    index('writers_name_idx').on(sql`lower(${t.name})`),
     check('writers_name_not_blank', sql`btrim(${t.name}) <> ''`),
+    check('writers_one_owner', sql`${t.userId} is null or ${t.bandId} is null`),
+    check('writers_years_order', sql`${t.diedYear} >= ${t.bornYear}`),
   ],
 );
 

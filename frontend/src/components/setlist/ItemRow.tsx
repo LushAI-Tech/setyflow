@@ -15,6 +15,7 @@ import {
   StarIcon,
   TrashIcon,
 } from '../icons'
+import { MoreMenu } from '../MoreMenu'
 import { isOverridden, itemTitle } from './item-utils'
 
 type RowProps = {
@@ -63,24 +64,35 @@ export function SortableItemRow(props: RowProps) {
 
 function ItemRow({ item, number, section, editable, onEdit, onRemove, removing, grip, dragging }: RowProps & { grip: ReactNode; dragging: boolean }) {
   const actions = editable && (
-    <div className="flex shrink-0 items-center">
-      <IconButton size="sm" label={`Edit ${itemTitle(item)}`} onClick={onEdit}>
-        <EditIcon size={16} />
-      </IconButton>
-      <IconButton size="sm" tone="danger" label={`Remove ${itemTitle(item)}`} onClick={onRemove} disabled={removing}>
-        <TrashIcon size={16} />
-      </IconButton>
-    </div>
+    <>
+      <MoreMenu
+        size="sm"
+        className="sm:hidden"
+        label={`Actions for ${itemTitle(item)}`}
+        actions={[
+          { label: 'Edit', icon: <EditIcon size={16} />, onSelect: onEdit },
+          { label: 'Remove', icon: <TrashIcon size={16} />, onSelect: onRemove, disabled: removing, tone: 'danger' },
+        ]}
+      />
+      <div className="hidden shrink-0 items-center sm:flex">
+        <IconButton size="sm" label={`Edit ${itemTitle(item)}`} onClick={onEdit}>
+          <EditIcon size={16} />
+        </IconButton>
+        <IconButton size="sm" tone="danger" label={`Remove ${itemTitle(item)}`} onClick={onRemove} disabled={removing}>
+          <TrashIcon size={16} />
+        </IconButton>
+      </div>
+    </>
   )
-  const surface = ['group flex items-center gap-2 rounded-2xl px-2 py-2 sm:gap-3', dragging ? 'bg-plum ring-1 ring-white/30' : ''].join(' ')
+  const surface = ['group flex items-center gap-1.5 rounded-2xl px-1 py-1.5 sm:gap-3 sm:px-2 sm:py-2', dragging ? 'bg-plum ring-1 ring-white/30' : ''].join(' ')
 
   if (item.type === 'set_divider' || item.type === 'encore') {
     return (
       <div className={[surface, 'mt-4 first:mt-0'].join(' ')}>
         {grip}
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           {item.type === 'encore' && <StarIcon className="shrink-0 text-gold" />}
-          <span className={['truncate text-sm font-semibold tracking-[0.2em] uppercase', item.type === 'encore' ? 'text-gold' : 'text-violet'].join(' ')}>
+          <span className={['truncate text-sm font-semibold tracking-widest uppercase sm:tracking-[0.2em]', item.type === 'encore' ? 'text-gold' : 'text-violet'].join(' ')}>
             {itemTitle(item)}
           </span>
           <span className="h-px flex-1 bg-white/15" />
@@ -128,19 +140,35 @@ function ItemRow({ item, number, section, editable, onEdit, onRemove, removing, 
   return (
     <div className={[surface, 'bg-white/[0.04] hover:bg-white/[0.07]'].join(' ')}>
       {grip}
-      <span className="w-6 shrink-0 text-right text-sm text-white/45 tabular-nums">{number}</span>
+      <span className="w-5 shrink-0 text-right text-sm sm:w-6 text-white/45 tabular-nums">{number}</span>
       <LiveMark status={item.liveStatus} />
       <div className="min-w-0 flex-1 py-0.5">
         <div className="flex items-center gap-2">
-          <span className={['truncate font-medium', item.liveStatus === 'skipped' ? 'text-white/45 line-through' : ''].join(' ')}>{e.title}</span>
+          <span className={['line-clamp-2 min-w-0 font-medium wrap-anywhere sm:line-clamp-none sm:truncate', item.liveStatus === 'skipped' ? 'text-white/45 line-through' : ''].join(' ')}>{e.title}</span>
           {!item.song && <Badge>one-off</Badge>}
           {item.song?.archivedAt && <Badge>archived</Badge>}
         </div>
+        {/* Phones: under the title, which keeps the width of the row. */}
+        {meta.some((m) => m.value != null) && (
+          <dl className="flex flex-wrap gap-x-2.5 text-sm text-white/65 tabular-nums sm:hidden">
+            {meta.map((m) =>
+              m.value == null ? null : (
+                <div key={m.label}>
+                  <dt className="sr-only">{m.label}</dt>
+                  <dd className={m.field && isOverridden(item, m.field) ? 'font-semibold text-gold' : ''}>
+                    {m.value}
+                    {m.field === 'bpm' && ' bpm'}
+                  </dd>
+                </div>
+              ),
+            )}
+          </dl>
+        )}
         {details.length > 0 && <div className="truncate text-sm text-white/55">{details.join(' · ')}</div>}
       </div>
-      <dl className="flex shrink-0 gap-3 text-right text-sm tabular-nums sm:gap-5">
+      <dl className="hidden shrink-0 gap-5 text-right text-sm tabular-nums sm:flex">
         {meta.map((m) => (
-          <div key={m.label} className={['w-10 sm:w-12', m.label === 'BPM' ? 'hidden sm:block' : ''].join(' ')}>
+          <div key={m.label} className="w-12">
             <dt className="sr-only">{m.label}</dt>
             <dd className={m.value == null ? 'text-white/25' : m.field && isOverridden(item, m.field) ? 'font-semibold text-gold' : ''}>
               {m.value ?? '–'}
@@ -148,7 +176,7 @@ function ItemRow({ item, number, section, editable, onEdit, onRemove, removing, 
           </div>
         ))}
       </dl>
-      <span className="w-5 shrink-0" title={item.transition === 'segue' ? 'Segues into the next song' : item.transition === 'pause' ? 'Pause after' : undefined}>
+      <span className={['shrink-0 sm:w-5', item.transition === 'stop' ? 'hidden sm:block' : ''].join(' ')} title={item.transition === 'segue' ? 'Segues into the next song' : item.transition === 'pause' ? 'Pause after' : undefined}>
         {item.transition === 'segue' && <ArrowRightIcon size={16} className="text-ember" aria-label="Segue" />}
         {item.transition === 'pause' && <span className="text-xs text-white/50">‖</span>}
       </span>

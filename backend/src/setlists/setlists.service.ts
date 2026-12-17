@@ -401,6 +401,7 @@ export class SetlistsService {
           bandId: setlist.bandId,
           ownerUserId: setlist.ownerUserId,
           name: dto.name ?? `${setlist.name} (copy)`.slice(0, 200),
+          eventDate: dto.eventDate,
           venue: setlist.venue,
           targetDurationSec: setlist.targetDurationSec,
           notes: setlist.notes,

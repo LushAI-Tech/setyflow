@@ -1,0 +1,8 @@
+{
+  // For `yarn start:dev`: its own output folder, so `yarn build` (which empties
+  // `dist` first) can't pull the files out from under the running server.
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "outDir": "./dist-dev"
+  }
+}

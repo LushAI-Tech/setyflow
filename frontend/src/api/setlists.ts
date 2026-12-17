@@ -137,7 +137,7 @@ export interface SetlistPeople {
 
 export interface SetlistInput {
   name: string
-  eventDate: string | null
+  eventDate: string
   venue: string | null
   targetDurationSec: number | null
   status: SetlistStatus
@@ -235,9 +235,6 @@ export function useRemovePublicLink(setlistId: string) {
   })
 }
 
-/** The page a public link opens. */
-export const publicSetlistPath = (token: string) => `/s/${token}`
-
 export const sharesQueryOptions = (id: string) =>
   queryOptions({ queryKey: setlistKeys.shares(id), queryFn: () => api<SetlistShare[]>(`/setlists/${id}/shares`) })
 
@@ -259,7 +256,7 @@ function useSetlistWrite<TInput>(setlistId: string, fn: (input: TInput) => Promi
 export function useCreateSetlist() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: Partial<SetlistInput> & { name: string; bandId?: string }) =>
+    mutationFn: (input: Partial<SetlistInput> & { name: string; eventDate: string; bandId?: string }) =>
       api<Setlist>('/setlists', { method: 'POST', body: input }),
     onSuccess: (setlist) => {
       queryClient.setQueryData(setlistKeys.detail(setlist.id), setlist)
@@ -285,7 +282,7 @@ export function useDeleteSetlist(id: string) {
 export function useDuplicateSetlist(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { name?: string }) => api<Setlist>(`/setlists/${id}/duplicate`, { method: 'POST', body: input }),
+    mutationFn: (input: { name: string; eventDate: string }) => api<Setlist>(`/setlists/${id}/duplicate`, { method: 'POST', body: input }),
     onSuccess: (copy) => {
       queryClient.setQueryData(setlistKeys.detail(copy.id), copy)
       void queryClient.invalidateQueries({ queryKey: setlistKeys.list() })

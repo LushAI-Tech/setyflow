@@ -15,7 +15,7 @@ import {
 const setlistFields = {
   name: text(200, 'Name'),
   /** `YYYY-MM-DD` */
-  eventDate: z.iso.date('Date must be YYYY-MM-DD'),
+  eventDate: z.iso.date('Pick a date (YYYY-MM-DD)'),
   venue: text(200, 'Venue'),
   targetDurationSec: durationSec,
   status: z.enum(['draft', 'ready', 'performed']),
@@ -26,7 +26,7 @@ export const createSetlistSchema = z.object({
   /** Omit for a personal setlist. */
   bandId: uuid.optional(),
   name: setlistFields.name,
-  eventDate: setlistFields.eventDate.optional(),
+  eventDate: setlistFields.eventDate,
   venue: setlistFields.venue.optional(),
   targetDurationSec: setlistFields.targetDurationSec.optional(),
   status: setlistFields.status.optional(),
@@ -36,7 +36,8 @@ export type CreateSetlistDto = z.infer<typeof createSetlistSchema>;
 
 export const updateSetlistSchema = z.object({
   name: setlistFields.name.optional(),
-  eventDate: clearable(setlistFields.eventDate),
+  /** Can be changed, not cleared. Older setlists may still have none. */
+  eventDate: setlistFields.eventDate.optional(),
   venue: clearable(setlistFields.venue),
   targetDurationSec: clearable(setlistFields.targetDurationSec),
   status: setlistFields.status.optional(),
@@ -45,7 +46,10 @@ export const updateSetlistSchema = z.object({
 export type UpdateSetlistDto = z.infer<typeof updateSetlistSchema>;
 
 export const duplicateSetlistSchema = z.object({
+  /** Defaults to the original's, with "(copy)" added. */
   name: setlistFields.name.optional(),
+  /** The new show's date. The original's is never copied. */
+  eventDate: setlistFields.eventDate,
 });
 export type DuplicateSetlistDto = z.infer<typeof duplicateSetlistSchema>;
 

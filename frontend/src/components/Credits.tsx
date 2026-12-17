@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router'
-import type { SongCredit, WriterRole } from '../api/writers'
+import { type SongCredit, writerPath, type WriterRole } from '../api/writers'
 
 const ROLE_ORDER: WriterRole[] = ['words_and_music', 'words', 'music']
 const PREFIX: Record<WriterRole, string> = {
@@ -21,20 +21,23 @@ function joinNames(names: React.ReactNode[]) {
 
 /**
  * "Words & music by A & B · Music by C". With `libraryBandId` set (null =
- * personal), each name links to that writer's songs in the library.
+ * personal), each name links to that writer's songs in the library; with
+ * `adminLinks`, to the author's page.
  */
 export function Credits({
   writers,
   libraryBandId,
+  adminLinks = false,
   className,
 }: {
   writers: SongCredit[]
   libraryBandId?: string | null
+  adminLinks?: boolean
   className?: string
 }) {
   if (!writers.length) return null
   const groups = ROLE_ORDER.map((role) => ({ role, people: writers.filter((w) => w.role === role) })).filter((g) => g.people.length)
-  const linked = libraryBandId !== undefined
+  const linked = adminLinks || libraryBandId !== undefined
 
   return (
     <p className={className}>
@@ -47,9 +50,9 @@ export function Credits({
               linked ? (
                 <Link
                   key={w.id}
-                  to={`/my-songs?${new URLSearchParams({ ...(libraryBandId ? { band: libraryBandId } : {}), writer: w.id })}`}
+                  to={adminLinks ? writerPath(w.id) : `/my-songs?${new URLSearchParams({ ...(libraryBandId ? { band: libraryBandId } : {}), writer: w.id })}`}
                   className="text-white/90 underline-offset-4 hover:underline"
-                  title={`Songs by ${w.name} in this library`}
+                  title={adminLinks ? `About ${w.name}` : `Songs by ${w.name} in this library`}
                 >
                   {w.name}
                 </Link>

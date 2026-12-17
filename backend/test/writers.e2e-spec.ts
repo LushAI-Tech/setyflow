@@ -100,7 +100,7 @@ describe('Writers and song credits (e2e)', () => {
       'Isaac Newton',
       'John Newton',
     ]);
-    expect(Object.keys(res.body[0]).sort()).toEqual(['id', 'name']); // names only, no songs
+    expect(Object.keys(res.body[0]).sort()).toEqual(['id', 'name', 'verified']); // names only, no songs
   });
 
   it('credits writers on a song by id or by new name, in order, with roles', async () => {
@@ -119,8 +119,20 @@ describe('Writers and song credits (e2e)', () => {
         .expect(201)
     ).body;
     expect(song.writers).toEqual([
-      { id: newton.id, name: 'John Newton', role: 'words' },
-      { id: expect.any(String), name: 'Traditional', role: 'music' },
+      {
+        id: newton.id,
+        name: 'John Newton',
+        role: 'words',
+        photoUrl: null,
+        verified: false,
+      },
+      {
+        id: expect.any(String),
+        name: 'Traditional',
+        role: 'music',
+        photoUrl: null,
+        verified: false,
+      },
     ]);
     // the new name joined the shared list
     expect(
@@ -148,7 +160,13 @@ describe('Writers and song credits (e2e)', () => {
         .expect(200)
     ).body;
     expect(replaced.writers).toEqual([
-      { id: expect.any(String), name: 'B Writer', role: 'music' },
+      {
+        id: expect.any(String),
+        name: 'B Writer',
+        role: 'music',
+        photoUrl: null,
+        verified: false,
+      },
     ]);
     expect(
       (await as(alice).patch(`/songs/${song.id}`, { writers: [] }).expect(200))

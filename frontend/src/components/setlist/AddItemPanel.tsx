@@ -37,7 +37,7 @@ export function AddItemPanel({ setlist }: { setlist: Setlist }) {
 
   return (
     <section className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5" aria-label="Add to setlist">
-      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="What to add">
+      <div className="mb-4 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap" role="tablist" aria-label="What to add">
         {MODES.map((m) => (
           <button
             key={m.mode}
@@ -49,7 +49,7 @@ export function AddItemPanel({ setlist }: { setlist: Setlist }) {
               add.reset()
             }}
             className={[
-              'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition',
+              'inline-flex items-center justify-center gap-1.5 rounded-full px-2 py-2 whitespace-nowrap [&_svg]:shrink-0 sm:px-3.5 sm:py-1.5 text-sm font-medium transition',
               mode === m.mode ? 'bg-white text-ink' : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white',
             ].join(' ')}
           >

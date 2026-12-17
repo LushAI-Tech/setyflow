@@ -58,7 +58,11 @@ describe('Live sync to conductor (e2e)', () => {
       .expect(201);
     setlistId = (
       await as(owner)
-        .post('/setlists', { name: 'Sync Show', bandId: band.id })
+        .post('/setlists', {
+          name: 'Sync Show',
+          eventDate: '2099-01-01',
+          bandId: band.id,
+        })
         .expect(201)
     ).body.id;
     // Adding an item answers with the whole setlist.

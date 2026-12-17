@@ -18,6 +18,30 @@ export function formatEventDate(iso: string) {
   }
 }
 
+/**
+ * A setlist's name for use in a link: `Zoṭawng Night!` → `zotawng-night`. Plain
+ * letters and digits only, so it survives being pasted anywhere; empty when the
+ * name has none (an emoji, or another script).
+ */
+export function setlistSlug(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f'’]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 60)
+    .replace(/^-+|-+$/g, '')
+}
+
+/**
+ * The page a public link opens. The name is only there for people to tell links
+ * apart: the token alone finds the setlist, so links keep working after a rename.
+ */
+export function publicSetlistPath(token: string, name: string): string {
+  const slug = setlistSlug(name)
+  return slug ? `/s/${slug}/${token}` : `/s/${token}`
+}
+
 export const statusTone: Record<SetlistStatus, BadgeTone> = {
   draft: 'neutral',
   ready: 'green',

@@ -7,7 +7,6 @@ import { bandsQueryOptions } from '../../api/bands'
 import {
   type MemberAccess,
   membersQueryOptions,
-  publicSetlistPath,
   type Setlist,
   type SetlistPeople,
   type SetlistShare,
@@ -25,6 +24,7 @@ import { useAuthStore } from '../../stores/auth-store'
 import { CopyIcon, GlobeIcon, UndoIcon, TrashIcon, UsersIcon } from '../icons'
 import { Avatar } from '../UserMenu'
 import { errorMessage, fieldError } from '../../lib/errors'
+import { publicSetlistPath } from '../../lib/setlist-format'
 import { useConfirm } from '../../lib/use-confirm'
 
 type ShareRole = 'editor' | 'viewer'
@@ -435,7 +435,7 @@ function PublicLinkSection({ setlist }: { setlist: Setlist }) {
   const confirm = useConfirm()
   const [copied, setCopied] = useState(false)
   const token = setlist.publicToken
-  const url = token ? new URL(publicSetlistPath(token), window.location.origin).href : null
+  const url = token ? new URL(publicSetlistPath(token, setlist.name), window.location.origin).href : null
   const busy = create.isPending || remove.isPending
   const error = create.error ?? remove.error
 

@@ -26,7 +26,7 @@ const isMarker = (i: PublicItem) => i.type === 'set_divider' || i.type === 'enco
  * at the first song: songs marked played may be from an earlier run.
  */
 export function PublicLiveViewPage() {
-  const { token = '' } = useParams()
+  const { slug, token = '' } = useParams()
   const query = useQuery({ ...publicSetlistQueryOptions(token), refetchInterval: 30_000 })
   const queryClient = useQueryClient()
   const [sync, setSync] = useState<PublicSync | null>(null)
@@ -131,7 +131,7 @@ export function PublicLiveViewPage() {
   return (
     <Frame>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
-        <Link to={`/s/${token}`} aria-label="Exit live view" className="grid size-10 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
+        <Link to={slug ? `/s/${slug}/${token}` : `/s/${token}`} aria-label="Exit live view" className="grid size-10 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
           <XIcon />
         </Link>
         <div className="min-w-0 flex-1">
@@ -185,7 +185,13 @@ export function PublicLiveViewPage() {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-dvh flex-col bg-[#0d0620] text-white">{children}</div>
+  return (
+    <div className="flex h-dvh flex-col bg-[#0d0620] text-white">
+      {/* Links are secret: keep them out of search results (React puts this in <head>). */}
+      <meta name="robots" content="noindex" />
+      {children}
+    </div>
+  )
 }
 
 function titleOf(item: PublicItem) {

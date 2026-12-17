@@ -1,7 +1,7 @@
 import type { SetlistItem } from '../../api/setlists'
 
 /** Song numbers (1, 2, 3…) by item id; only songs are numbered. */
-export function songNumbers(items: SetlistItem[]): Map<string, number> {
+export function songNumbers(items: Pick<SetlistItem, 'id' | 'type'>[]): Map<string, number> {
   const numbers = new Map<string, number>()
   let n = 0
   for (const item of items) if (item.type === 'song') numbers.set(item.id, ++n)
@@ -12,7 +12,7 @@ export function songNumbers(items: SetlistItem[]): Map<string, number> {
  * Length of the section each divider/encore opens (songs and breaks until the
  * next divider or encore), with how many of them have no length.
  */
-export function sectionLengths(items: SetlistItem[]): Map<string, { durationSec: number; unknown: number; songs: number }> {
+export function sectionLengths(items: Pick<SetlistItem, 'id' | 'type' | 'effective'>[]): Map<string, { durationSec: number; unknown: number; songs: number }> {
   const lengths = new Map<string, { durationSec: number; unknown: number; songs: number }>()
   let current: { durationSec: number; unknown: number; songs: number } | null = null
   for (const item of items) {
@@ -29,7 +29,7 @@ export function sectionLengths(items: SetlistItem[]): Map<string, { durationSec:
 }
 
 /** The title to show for any item type. */
-export function itemTitle(item: SetlistItem): string {
+export function itemTitle(item: Pick<SetlistItem, 'type' | 'title' | 'effective'>): string {
   switch (item.type) {
     case 'song':
       return item.effective.title ?? 'Untitled song'

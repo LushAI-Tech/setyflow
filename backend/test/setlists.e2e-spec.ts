@@ -7,6 +7,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { setlists } from '../src/db/schema.js';
+import type { Database } from '../src/db/types.js';
 import { createTestDb } from './support/test-db.js';
 
 type Agent = { id: string; email: string; cookie: string };
@@ -14,11 +16,13 @@ type Agent = { id: string; email: string; cookie: string };
 describe('Bands, songs and setlists (e2e)', () => {
   let app: INestApplication<App>;
   let closeDb: () => Promise<void>;
+  let database: Database;
   let n = 0;
 
   beforeAll(async () => {
     const { db, close } = await createTestDb();
     closeDb = close;
+    database = db;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(getDrizzleToken())
       .useValue(db)
@@ -83,21 +87,19 @@ describe('Bands, songs and setlists (e2e)', () => {
 
   it('counts a setlist whose date has passed as performed', async () => {
     const me = await signUp('Datekeeper');
-    const create = async (eventDate: string | null) =>
+    const create = async (eventDate: string) =>
       (
         await as(me)
           .post('/setlists', {
             name: `Show ${eventDate}`,
-            ...(eventDate && { eventDate }),
+            eventDate,
           })
           .expect(201)
       ).body as { id: string; status: string };
     const past = await create('2020-05-01');
     const future = await create('2099-05-01');
-    const undated = await create(null);
     expect(past.status).toBe('performed');
     expect(future.status).toBe('draft');
-    expect(undated.status).toBe('draft');
 
     const list = (await as(me).get('/setlists').expect(200)).body as {
       id: string;
@@ -116,6 +118,28 @@ describe('Bands, songs and setlists (e2e)', () => {
     expect(moved.status).toBe('draft');
   });
 
+  it('needs a date, but still lets older setlists without one be used', async () => {
+    const me = await signUp('Dateless');
+    const refused = await as(me)
+      .post('/setlists', { name: 'No date' })
+      .expect(400);
+    expect(JSON.stringify(refused.body.message)).toContain('eventDate');
+
+    // Made before dates were required.
+    const [old] = await database
+      .insert(setlists)
+      .values({ name: 'Old show', ownerUserId: me.id, createdBy: me.id })
+      .returning();
+    const url = `/setlists/${old.id}`;
+    const opened = (await as(me).get(url).expect(200)).body;
+    expect(opened).toMatchObject({ eventDate: null, status: 'draft' });
+    await as(me).patch(url, { status: 'ready' }).expect(200);
+
+    await as(me).patch(url, { eventDate: '2099-01-01' }).expect(200);
+    await as(me).patch(url, { eventDate: null }).expect(400);
+    await as(me).post(`${url}/duplicate`, { name: 'Copy' }).expect(400);
+  });
+
   it('shares a read-only public link that needs no sign-in', async () => {
     const [host, guest] = await Promise.all([signUp('Host'), signUp('Guest')]);
     const song = (
@@ -132,6 +156,7 @@ describe('Bands, songs and setlists (e2e)', () => {
       await as(host)
         .post('/setlists', {
           name: 'Open Show',
+          eventDate: '2099-01-01',
           venue: 'Hall',
           notes: 'pay is 200',
         })
@@ -223,7 +248,11 @@ describe('Bands, songs and setlists (e2e)', () => {
         .expect(201);
     const setlist = (
       await as(boss)
-        .post('/setlists', { bandId: band.id, name: 'Access Show' })
+        .post('/setlists', {
+          bandId: band.id,
+          name: 'Access Show',
+          eventDate: '2099-01-01',
+        })
         .expect(201)
     ).body as { id: string };
     const url = `/setlists/${setlist.id}`;
@@ -317,7 +346,9 @@ describe('Bands, songs and setlists (e2e)', () => {
 
     // Personal setlists have an owner, not members.
     const solo = (
-      await as(boss).post('/setlists', { name: 'Solo' }).expect(201)
+      await as(boss)
+        .post('/setlists', { name: 'Solo', eventDate: '2099-01-01' })
+        .expect(201)
     ).body as { id: string };
     const soloPeople = (
       await as(boss).get(`/setlists/${solo.id}/members`).expect(200)
@@ -905,7 +936,9 @@ describe('Bands, songs and setlists (e2e)', () => {
           .expect(201)
       ).body.id;
       setlistId = (
-        await as(me).post('/setlists', { name: 'Solo night' }).expect(201)
+        await as(me)
+          .post('/setlists', { name: 'Solo night', eventDate: '2099-01-01' })
+          .expect(201)
       ).body.id;
     });
 
@@ -1083,7 +1116,9 @@ describe('Bands, songs and setlists (e2e)', () => {
         .expect(200);
 
       const copy = (
-        await as(me).post(`/setlists/${setlistId}/duplicate`).expect(201)
+        await as(me)
+          .post(`/setlists/${setlistId}/duplicate`, { eventDate: '2099-02-01' })
+          .expect(201)
       ).body;
       expect(copy).toMatchObject({
         name: 'Solo night (copy)',
@@ -1100,6 +1135,22 @@ describe('Bands, songs and setlists (e2e)', () => {
         (await as(me).get(`/setlists/${copy.id}/shares`).expect(200)).body,
       ).toEqual([]);
       await as(other).get(`/setlists/${copy.id}`).expect(404);
+    });
+
+    it('duplicates for another date, under another name', async () => {
+      const url = `/setlists/${setlistId}/duplicate`;
+      const copy = (
+        await as(me)
+          .post(url, { name: 'Next show', eventDate: '2099-03-01' })
+          .expect(201)
+      ).body;
+      expect(copy).toMatchObject({
+        name: 'Next show',
+        eventDate: '2099-03-01',
+        status: 'draft',
+      });
+      await as(me).post(url, { eventDate: 'tomorrow' }).expect(400);
+      await as(me).delete(`/setlists/${copy.id}`).expect(204);
     });
 
     it('deletes the setlist', async () => {
