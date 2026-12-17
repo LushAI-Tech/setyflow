@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
   const apiProxy = {
     '/api': {
       target: env.API_PROXY_TARGET ?? 'http://localhost:3020',
+      // Send the target's own Host header: the remote server picks the app by hostname.
+      changeOrigin: true,
       rewrite: (path: string) => path.replace(/^\/api/, ''),
     },
   }
