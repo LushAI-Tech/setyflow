@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { DrizzleModule } from '@nestjs/drizzle';
+import { MailModule } from '@nestjs/mail';
 import { createObserveModule } from '@nestjs/observe';
 import { minutes, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -11,8 +12,10 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BandsModule } from './bands/bands.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { appUrl } from './common/app-url.js';
 import { frontendOrigins } from './common/frontend-origins.js';
 import { relations } from './db/schema.js';
+import { createMailOptions } from './mail/mail.config.js';
 import { SetlistsModule } from './setlists/setlists.module.js';
 import { SongsModule } from './songs/songs.module.js';
 import { WritersModule } from './writers/writers.module.js';
@@ -39,6 +42,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         relations,
       }),
     }),
+    MailModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: createMailOptions,
+    }),
     // Every route requires a signed-in user unless marked @Public().
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
@@ -53,6 +61,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
             ip: request.ip,
           }),
         },
+        // The page a verification link opens.
+        emailVerification: { url: `${appUrl(config)}/verify-email` },
       }),
     }),
     // Default: 100 requests/minute per IP. Auth routes set stricter limits.

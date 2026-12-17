@@ -37,10 +37,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
   const status = useAuthStore((s) => s.status)
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from
+  // `fromState` goes back with them: an invite link joins the band with it.
+  const { from, fromState } = (location.state ?? {}) as { from?: string; fromState?: unknown }
 
   if (status === 'unknown') return <SplashScreen />
-  if (status === 'authenticated') return <Navigate to={from ?? '/'} replace />
+  if (status === 'authenticated') return <Navigate to={from ?? '/'} state={fromState} replace />
   return children
 }
 

@@ -13,8 +13,12 @@ import {
   Sse,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
-import { SkipThrottle } from '@nestjs/throttler';
+import { minutes, SkipThrottle, Throttle } from '@nestjs/throttler';
 import { uuid } from '../common/validation.js';
+import {
+  type PeopleSearchQuery,
+  peopleSearchSchema,
+} from '../users/people-search.js';
 import '../auth/auth.types.js';
 import {
   type CreateItemDto,
@@ -294,6 +298,17 @@ export class SetlistsController {
     @Param('setlistId', { schema: uuid }) setlistId: string,
   ) {
     return this.setlists.listShares(setlistId, userId);
+  }
+
+  /** Owner. People to suggest while sharing. */
+  @Throttle({ default: { limit: 60, ttl: minutes(1) } })
+  @Get(':setlistId/share-candidates')
+  shareCandidates(
+    @CurrentUser('id') userId: string,
+    @Param('setlistId', { schema: uuid }) setlistId: string,
+    @Query({ schema: peopleSearchSchema }) query: PeopleSearchQuery,
+  ) {
+    return this.setlists.shareCandidates(setlistId, userId, query.q);
   }
 
   /** Owner. */

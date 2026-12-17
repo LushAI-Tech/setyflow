@@ -341,6 +341,11 @@
   resolved "https://registry.yarnpkg.com/@nestjs/drizzle/-/drizzle-0.0.2.tgz#535a88f0d0e83a15345873130f99d0b8e08c1127"
   integrity sha512-9jBMBcqxPLV7BNuqoOQ/6boSH7z1cA6psKKiArHgJgDefBqniQExYjVNhE/GrqJd3vBEwCXkWXwpEvCi8qRIZg==
 
+"@nestjs/mail@^1.0.0":
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/@nestjs/mail/-/mail-1.0.0.tgz#c1cca30cd5d4c627d46e1abcd31dc90b854f4b6b"
+  integrity sha512-K+Hexwo6i7O7h4rT+/8eNzlBC32tVnHVGQLR6A0M56QrQ1WwYL2RI/oARkCkxhkkdo51UBC53UpLI6LYxFhNXQ==
+
 "@nestjs/mau@^0.2.6":
   version "0.2.9"
   resolved "https://registry.yarnpkg.com/@nestjs/mau/-/mau-0.2.9.tgz#886ac8dc1e266951d9c419e3c4fb2133a9f7fc78"

@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Badge, Button, Dialog, IconButton, Select, TextField } from '@setlist/design-system'
+import { Alert, Badge, Button, Dialog, IconButton, Select } from '@setlist/design-system'
 import { bandsQueryOptions } from '../../api/bands'
+import type { PersonCandidate } from '../../api/people'
 import {
   type MemberAccess,
   membersQueryOptions,
   type Setlist,
+  setlistPeople,
   type SetlistPeople,
   type SetlistShare,
   sharesQueryOptions,
@@ -21,7 +23,9 @@ import {
   useUpdateShare,
 } from '../../api/setlists'
 import { useAuthStore } from '../../stores/auth-store'
-import { CopyIcon, GlobeIcon, UndoIcon, TrashIcon, UsersIcon } from '../icons'
+import { CopyLink } from '../CopyLink'
+import { GlobeIcon, UndoIcon, TrashIcon, UsersIcon } from '../icons'
+import { PersonPicker } from '../PersonPicker'
 import { Avatar } from '../UserMenu'
 import { errorMessage, fieldError } from '../../lib/errors'
 import { publicSetlistPath } from '../../lib/setlist-format'
@@ -43,7 +47,7 @@ const changeCount = (d: Draft) => (d.memberDefault ? 1 : 0) + Object.keys(d.memb
 /**
  * Everyone who has the setlist, and what they may do: the access list. The
  * owner decides what the band's members get (all of them, or one by one), and
- * shares with guests: a person by email, or a whole other band. Role changes
+ * shares with guests: a person by name or email, or a whole other band. Role changes
  * and removals wait for Save; adding a guest is its own action. Others see
  * who has access, and guests can leave.
  */
@@ -247,17 +251,26 @@ function ShareRow({
 
 function AddShareForm({ setlist }: { setlist: Setlist }) {
   const [target, setTarget] = useState<'person' | 'band'>('person')
-  const [email, setEmail] = useState('')
+  const [person, setPerson] = useState<PersonCandidate | null>(null)
+  // After adding someone: on to the next one.
+  const [again, setAgain] = useState(false)
+  const addButton = useRef<HTMLButtonElement>(null)
   const [bandId, setBandId] = useState('')
   const [role, setRole] = useState<ShareRole>('viewer')
   const bands = useQuery(bandsQueryOptions)
   const add = useAddShare(setlist.id)
+
+  // Picked someone: Enter adds them.
+  useEffect(() => {
+    if (person) addButton.current?.focus()
+  }, [person])
+
   const otherBands = bands.data?.filter((b) => b.id !== setlist.bandId) ?? []
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const grantee = target === 'person' ? { email: email.trim() } : { bandId }
-    add.mutate({ ...grantee, role }, { onSuccess: () => { setEmail(''); setBandId('') } })
+    const grantee = target === 'person' ? { userId: person?.userId } : { bandId }
+    add.mutate({ ...grantee, role }, { onSuccess: () => { setPerson(null); setBandId(''); setAgain(true) } })
   }
 
   const error = fieldError(add.error, 'email') ?? fieldError(add.error, 'bandId') ?? (add.error ? errorMessage(add.error) : undefined)
@@ -278,7 +291,20 @@ function AddShareForm({ setlist }: { setlist: Setlist }) {
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         {target === 'person' ? (
-          <TextField className="flex-1" label="Email" type="email" placeholder="stand-in@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={error} autoComplete="off" />
+          <div className="min-w-0 flex-1">
+            <PersonPicker
+              source={setlistPeople(setlist.id)}
+              value={person}
+              onChange={(next) => {
+                setPerson(next)
+                setAgain(true)
+                add.reset()
+              }}
+              addedText="is already on this setlist’s list."
+              autoFocus={again}
+            />
+            {error && <Alert className="mt-3">{error}</Alert>}
+          </div>
         ) : (
           <Select
             className="flex-1"
@@ -299,7 +325,7 @@ function AddShareForm({ setlist }: { setlist: Setlist }) {
           <option value="editor">Editor</option>
         </Select>
       </div>
-      <Button type="submit" disabled={add.isPending || (target === 'person' ? !email.trim() : !bandId)}>
+      <Button ref={addButton} type="submit" disabled={add.isPending || (target === 'person' ? !person : !bandId)}>
         {add.isPending ? 'Adding…' : 'Add guest'}
       </Button>
     </form>
@@ -433,23 +459,10 @@ function PublicLinkSection({ setlist }: { setlist: Setlist }) {
   const create = useSetPublicLink(setlist.id)
   const remove = useRemovePublicLink(setlist.id)
   const confirm = useConfirm()
-  const [copied, setCopied] = useState(false)
   const token = setlist.publicToken
   const url = token ? new URL(publicSetlistPath(token, setlist.name), window.location.origin).href : null
   const busy = create.isPending || remove.isPending
   const error = create.error ?? remove.error
-
-  async function copy() {
-    if (!url) return
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // No clipboard access: the field is selected so it can be copied by hand.
-      document.getElementById('public-link')?.focus()
-    }
-  }
 
   return (
     <section className="mt-7" aria-labelledby="public-link-heading">
@@ -463,19 +476,7 @@ function PublicLinkSection({ setlist }: { setlist: Setlist }) {
       </p>
       {url ? (
         <div className="space-y-3">
-          <div className="flex gap-2">
-            <input
-              id="public-link"
-              readOnly
-              value={url}
-              aria-label="Public link"
-              onFocus={(e) => e.target.select()}
-              className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 text-sm text-white/85 outline-none focus:border-violet"
-            />
-            <Button icon={<CopyIcon size={16} />} onClick={() => void copy()}>
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
-          </div>
+          <CopyLink url={url} label="Public link" />
           <div className="flex flex-wrap gap-2">
             <a href={url} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1.5 text-sm text-violet hover:bg-white/10">
               Open

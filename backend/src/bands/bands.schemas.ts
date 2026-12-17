@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { text } from '../common/validation.js';
+import { text, uuid } from '../common/validation.js';
 import { bandThemes } from '../db/schema.js';
 
 const theme = z.enum(bandThemes, 'Pick one of the listed themes');
@@ -22,14 +22,22 @@ export type UpdateBandDto = z.infer<typeof updateBandSchema>;
 /** `owner` is never assigned through the API (ownership transfer is a later feature). */
 const assignableRole = z.enum(['admin', 'member']);
 
-export const addMemberSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email('Enter a valid email address')),
-  role: assignableRole.default('member'),
-});
+/** Someone by their id (picked from the suggestions) or by their email. */
+export const addMemberSchema = z
+  .object({
+    userId: uuid.optional(),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .pipe(z.email('Enter a valid email address'))
+      .optional(),
+    role: assignableRole.default('member'),
+  })
+  .refine((v) => (v.userId === undefined) !== (v.email === undefined), {
+    message: 'Pick a person or enter an email',
+    path: ['email'],
+  });
 export type AddMemberDto = z.infer<typeof addMemberSchema>;
 
 export const updateMemberSchema = z.object({ role: assignableRole });

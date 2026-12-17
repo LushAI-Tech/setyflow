@@ -16,6 +16,7 @@ import {
   gte,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   or,
   sql,
@@ -37,7 +38,8 @@ import {
   writers,
 } from '../db/schema.js';
 import type { Database, Setlist, SetlistItem, Song } from '../db/types.js';
-import { UsersRepository } from '../users/users.repository.js';
+import { PeopleSearch } from '../users/people-search.js';
+import { maskEmail, UsersRepository } from '../users/users.repository.js';
 import { type SongCredit, WritersService } from '../writers/writers.service.js';
 import {
   roleFromBand,
@@ -163,6 +165,7 @@ export class SetlistsService {
     private readonly bands: BandsService,
     private readonly catalog: CatalogService,
     private readonly users: UsersRepository,
+    private readonly people: PeopleSearch,
     private readonly writers: WritersService,
     private readonly live: LiveSyncHub,
   ) {}
@@ -721,10 +724,13 @@ export class SetlistsService {
 
   /* ---------------- shares ---------------- */
 
-  /** Who the setlist is shared with. Anyone with access may see it. */
+  /**
+   * Who the setlist is shared with. Anyone with access may see it; other
+   * people's emails are masked.
+   */
   async listShares(setlistId: string, userId: string) {
     await this.access.require(setlistId, userId, 'viewer');
-    return this.db
+    const shares = await this.db
       .select({
         id: setlistShares.id,
         role: setlistShares.role,
@@ -744,10 +750,43 @@ export class SetlistsService {
       .leftJoin(bands, eq(bands.id, setlistShares.bandId))
       .where(eq(setlistShares.setlistId, setlistId))
       .orderBy(asc(setlistShares.addedAt));
+    return shares.map((s) =>
+      s.user && s.user.id !== userId
+        ? { ...s, user: { ...s.user, email: maskEmail(s.user.email) } }
+        : s,
+    );
   }
 
   /**
-   * Shares with a person (by email) or with a band the sharer belongs to.
+   * People to share with, by name or whole email. Owner only. Its owner, its
+   * band's members and its guests are in the access list already.
+   */
+  async shareCandidates(setlistId: string, userId: string, q: string) {
+    const { setlist } = await this.access.require(setlistId, userId, 'owner');
+    const guests = this.db
+      .select({ id: setlistShares.userId })
+      .from(setlistShares)
+      .where(
+        and(
+          eq(setlistShares.setlistId, setlistId),
+          // Shares with bands; a NULL would make every "not in" unknown.
+          isNotNull(setlistShares.userId),
+        ),
+      );
+    const owners = setlist.bandId
+      ? inArray(
+          users.id,
+          this.db
+            .select({ id: bandMembers.userId })
+            .from(bandMembers)
+            .where(eq(bandMembers.bandId, setlist.bandId)),
+        )
+      : eq(users.id, setlist.ownerUserId!);
+    return this.people.find(userId, q, or(owners, inArray(users.id, guests))!);
+  }
+
+  /**
+   * Shares with a person (by id or email) or with a band the sharer belongs to.
    * Refuses grantees who already own the setlist: the personal owner, or the
    * band a band setlist belongs to.
    */
@@ -755,16 +794,23 @@ export class SetlistsService {
     const { setlist } = await this.access.require(setlistId, userId, 'owner');
     let grantee: { userId: string } | { bandId: string };
 
-    if (dto.email) {
-      const user = await this.users.findByEmail(dto.email);
-      if (!user)
-        throw new NotFoundException('No Setyflow account uses that email');
+    if (!dto.bandId) {
+      const user = dto.userId
+        ? await this.users.findById(dto.userId)
+        : await this.users.findByEmail(dto.email!);
+      if (!user) {
+        throw new NotFoundException(
+          dto.userId
+            ? 'That person no longer has an account'
+            : 'No Setyflow account uses that email',
+        );
+      }
       if (user.id === setlist.ownerUserId) {
         throw new BadRequestException('email: That person owns this setlist');
       }
       grantee = { userId: user.id };
     } else {
-      const bandId = dto.bandId!;
+      const bandId = dto.bandId;
       if (bandId === setlist.bandId) {
         throw new BadRequestException(
           'bandId: This setlist already belongs to that band',

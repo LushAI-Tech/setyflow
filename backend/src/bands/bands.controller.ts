@@ -9,16 +9,22 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UploadedFile,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import type { StoredUpload } from '@nestjs/storage';
+import { minutes, Throttle } from '@nestjs/throttler';
 import { uuid } from '../common/validation.js';
 import {
   MAX_COVER_BYTES,
   MediaService,
   UploadImage,
 } from '../media/media.service.js';
+import {
+  type PeopleSearchQuery,
+  peopleSearchSchema,
+} from '../users/people-search.js';
 import '../auth/auth.types.js';
 import {
   type AddMemberDto,
@@ -115,6 +121,35 @@ export class BandsController {
     @Param('bandId', { schema: uuid }) bandId: string,
   ) {
     await this.media.remove(await this.bands.remove(bandId, userId));
+  }
+
+  /** People to suggest while adding a member (owner/admin). */
+  @Throttle({ default: { limit: 60, ttl: minutes(1) } })
+  @Get(':bandId/member-candidates')
+  memberCandidates(
+    @CurrentUser('id') userId: string,
+    @Param('bandId', { schema: uuid }) bandId: string,
+    @Query({ schema: peopleSearchSchema }) query: PeopleSearchQuery,
+  ) {
+    return this.bands.memberCandidates(bandId, userId, query.q);
+  }
+
+  /** Owner/admin. Turns on the invite link, or gives it a new secret. */
+  @Put(':bandId/invite-link')
+  setInviteLink(
+    @CurrentUser('id') userId: string,
+    @Param('bandId', { schema: uuid }) bandId: string,
+  ) {
+    return this.bands.setInviteLink(bandId, userId, true);
+  }
+
+  /** Owner/admin. Turns the invite link off. */
+  @Delete(':bandId/invite-link')
+  removeInviteLink(
+    @CurrentUser('id') userId: string,
+    @Param('bandId', { schema: uuid }) bandId: string,
+  ) {
+    return this.bands.setInviteLink(bandId, userId, false);
   }
 
   @Post(':bandId/members')

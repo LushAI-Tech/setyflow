@@ -189,7 +189,9 @@ const shareRole = z.enum(['editor', 'viewer']);
 
 export const createShareSchema = z
   .object({
-    /** Share with one person (an existing Setyflow account)… */
+    /** Share with one person: their id (picked from the suggestions)… */
+    userId: uuid.optional(),
+    /** …or their account's email… */
     email: z
       .string()
       .trim()
@@ -200,8 +202,8 @@ export const createShareSchema = z
     bandId: uuid.optional(),
     role: shareRole.default('viewer'),
   })
-  .refine((s) => (s.email === undefined) !== (s.bandId === undefined), {
-    message: 'Share with either an email or a band',
+  .refine((s) => [s.userId, s.email, s.bandId].filter(Boolean).length === 1, {
+    message: 'Share with either one person or a band',
     path: ['email'],
   });
 export type CreateShareDto = z.infer<typeof createShareSchema>;

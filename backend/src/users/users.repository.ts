@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { isUniqueViolation } from '../db/errors.js';
 import { users } from '../db/schema.js';
 import type { Database, User } from '../db/types.js';
@@ -33,6 +33,16 @@ export function toPublicUser(user: User): PublicUser {
 /** Lowercased and trimmed: the form emails are stored and looked up in. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+/**
+ * Enough of someone's email to tell two people apart, not to write to them:
+ * `matty@example.com` → `m•••@example.com`. For anyone but themselves, as
+ * people can be found by name and added without knowing their address.
+ */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  return `${at > 1 ? email[0] : ''}•••${email.slice(at)}`;
 }
 
 export class EmailTakenError extends Error {
@@ -84,6 +94,18 @@ export class UsersRepository {
         ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}),
       })
       .where(eq(users.id, id));
+  }
+
+  /** Only if `email` is still the user's address: a link sent to an old one verifies nothing. */
+  async markEmailVerified(id: string, email: string): Promise<boolean> {
+    const updated = await this.db
+      .update(users)
+      .set({
+        emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
+      })
+      .where(and(eq(users.id, id), eq(users.email, normalizeEmail(email))))
+      .returning({ id: users.id });
+    return updated.length > 0;
   }
 
   /**

@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import type { PeopleSource } from './people'
 import { SONG_THEMES, type SongTheme } from './songs'
 
 export type BandRole = 'owner' | 'admin' | 'member'
@@ -39,6 +40,8 @@ export interface Band {
   name: string
   theme: BandTheme
   coverImageUrl: string | null
+  /** The invite link's secret; `null` without a link, and for plain members. */
+  inviteToken: string | null
   createdBy: string | null
   createdAt: string
   updatedAt: string
@@ -101,8 +104,46 @@ export const useSetBandCover = (bandId: string) =>
 export const useRemoveBandCover = (bandId: string) =>
   useBandWrite(() => api<Band>(`/bands/${bandId}/cover`, { method: 'DELETE' }))
 
+/** Turns on the invite link, or replaces it: the old one stops working. */
+export const useSetInviteLink = (bandId: string) =>
+  useBandWrite<void>(() => api<Band>(`/bands/${bandId}/invite-link`, { method: 'PUT' }))
+
+export const useRemoveInviteLink = (bandId: string) =>
+  useBandWrite<void>(() => api<Band>(`/bands/${bandId}/invite-link`, { method: 'DELETE' }))
+
+/** A band as its invite link shows it. */
+export type BandInvite = Pick<BandSummary, 'name' | 'theme' | 'coverImageUrl' | 'memberCount'>
+
+export const bandInviteQueryOptions = (token: string) =>
+  queryOptions({
+    queryKey: ['band-invite', token] as const,
+    queryFn: () => api<BandInvite>(`/band-invites/${encodeURIComponent(token)}`),
+    retry: false,
+  })
+
+/** Joins with an invite link. A query, though it's a POST, so that coming back from sign-up sends it once. */
+export const joinBandQueryOptions = (token: string) =>
+  queryOptions({
+    queryKey: ['join-band', token] as const,
+    queryFn: async ({ client }) => {
+      const result = await api<{ bandId: string }>(`/band-invites/${encodeURIComponent(token)}/join`, { method: 'POST' })
+      // The band brings its songs and setlists.
+      for (const queryKey of [bandKeys.all, ['songs'], ['setlists']]) void client.invalidateQueries({ queryKey })
+      return result
+    },
+    staleTime: Infinity,
+    // Someone who left the band can use the link again.
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+
+/** Finds people to add to the band. */
+export const bandPeople = (bandId: string): PeopleSource => ({ path: `/bands/${bandId}/member-candidates`, key: bandKeys.detail(bandId) })
+
 export const useAddBandMember = (bandId: string) =>
-  useBandWrite((input: { email: string; role: 'admin' | 'member' }) =>
+  useBandWrite((input: { userId: string; role: 'admin' | 'member' }) =>
     api<Band>(`/bands/${bandId}/members`, { method: 'POST', body: input }),
   )
 

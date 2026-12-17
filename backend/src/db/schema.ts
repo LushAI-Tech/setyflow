@@ -99,6 +99,37 @@ export const sessions = pgTable(
   ],
 );
 
+export const emailTokenPurpose = pgEnum('email_token_purpose', [
+  'email-verification',
+  'password-reset',
+]);
+
+/**
+ * Links sent by email that are waiting to be opened, written by
+ * @nestjs/authentication through `DrizzleEmailTokenStore`. `id` is the SHA-256
+ * of the token; the token itself is only in the email.
+ */
+export const emailTokens = pgTable(
+  'email_tokens',
+  {
+    id: text('id').primaryKey(),
+    purpose: emailTokenPurpose('purpose').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The address it was sent to, and the only one it works for. */
+    email: text('email').notNull(),
+    /** Password resets only: a hash of the password hash it replaces. */
+    fingerprint: text('fingerprint'),
+    createdAt: timestamptz('created_at').notNull(),
+    expiresAt: timestamptz('expires_at').notNull(),
+  },
+  (t) => [
+    index('email_tokens_user_id_purpose_idx').on(t.userId, t.purpose),
+    index('email_tokens_expires_at_idx').on(t.expiresAt),
+  ],
+);
+
 /* ------------------------------------------------------------------ */
 /* Bands, songs and setlists                                           */
 /* ------------------------------------------------------------------ */
@@ -181,6 +212,11 @@ export const bands = pgTable('bands', {
   /** The uploaded cover image: where it's served, and its storage key (for deleting it). */
   coverImageUrl: text('cover_image_url'),
   coverImageKey: text('cover_image_key'),
+  /**
+   * The secret in the band's invite link; NULL while there isn't one. Whoever
+   * has it can join. Regenerating it turns off the old link.
+   */
+  inviteToken: varchar('invite_token', { length: 64 }).unique(),
   createdBy: uuid('created_by').references(() => users.id, {
     onDelete: 'set null',
   }),

@@ -42,6 +42,12 @@ export function publicSetlistPath(token: string, name: string): string {
   return slug ? `/s/${slug}/${token}` : `/s/${token}`
 }
 
+/** The page a band's invite link opens. As above, the name is only for people. */
+export function bandInvitePath(token: string, name: string): string {
+  const slug = setlistSlug(name)
+  return slug ? `/join/${slug}/${token}` : `/join/${token}`
+}
+
 export const statusTone: Record<SetlistStatus, BadgeTone> = {
   draft: 'neutral',
   ready: 'green',

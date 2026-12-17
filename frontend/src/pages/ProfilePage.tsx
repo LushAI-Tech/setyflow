@@ -1,7 +1,10 @@
 import { type FormEvent, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, TextField } from '@setlist/design-system'
 import { useRemoveAvatar, useSetAvatar, useUpdateProfile } from '../api/profile'
+import { meQueryOptions, useSendVerificationEmail } from '../api/auth'
 import { PageHeader } from '../components/AppShell'
+import { CheckIcon } from '../components/icons'
 import { PhotoField } from '../components/PhotoField'
 import { Avatar } from '../components/UserMenu'
 import { errorMessage, fieldError } from '../lib/errors'
@@ -16,7 +19,7 @@ export function ProfilePage() {
       <PageHeader eyebrow="Your account" title="Profile" description="How bandmates and people you share setlists with see you." />
       <div className="space-y-6">
         <PhotoCard name={user.displayName} url={user.avatarUrl} />
-        <NameCard current={user.displayName} email={user.email} />
+        <NameCard current={user.displayName} email={user.email} emailVerified={user.emailVerified} />
       </div>
     </div>
   )
@@ -41,7 +44,36 @@ function PhotoCard({ name, url }: { name: string; url: string | null }) {
   )
 }
 
-function NameCard({ current, email }: { current: string; email: string }) {
+/** Whether the email is verified, or a button that sends the link to verify it. */
+function EmailVerification({ email, verified }: { email: string; verified: boolean }) {
+  const send = useSendVerificationEmail()
+  // Coming back from opening the link in another tab: show the result at once.
+  useQuery({ ...meQueryOptions, refetchOnWindowFocus: send.isSuccess ? 'always' : true })
+  if (verified) {
+    return (
+      <p className="mt-3 flex items-center gap-2 text-sm text-white/80">
+        <CheckIcon size={16} className="text-violet" /> Verified
+      </p>
+    )
+  }
+  return (
+    <div className="mt-3">
+      <p className="mb-3 text-sm text-white/70">Please verify your email, so we know it’s really yours.</p>
+      {/* type="button": it's inside the details form. */}
+      <Button type="button" variant="outline" size="sm" disabled={send.isPending} onClick={() => send.mutate()}>
+        {send.isPending ? 'Sending…' : send.isSuccess ? 'Send again' : 'Verify email'}
+      </Button>
+      {send.isSuccess && (
+        <p className="mt-3 text-sm wrap-anywhere text-white/70" role="status">
+          We sent a link to {email}. Open it within 24 hours to verify your email. If it isn’t there, check your spam folder.
+        </p>
+      )}
+      {send.error && <Alert className="mt-3">{errorMessage(send.error)}</Alert>}
+    </div>
+  )
+}
+
+function NameCard({ current, email, emailVerified }: { current: string; email: string; emailVerified: boolean }) {
   const update = useUpdateProfile()
   const [name, setName] = useState(current)
   const [saved, setSaved] = useState(false)
@@ -71,7 +103,10 @@ function NameCard({ current, email }: { current: string; email: string }) {
           }}
           error={!trimmed ? 'Display name is required' : fieldError(update.error, 'displayName')}
         />
-        <TextField label="Email" value={email} readOnly disabled hint="Your sign-in email. It can’t be changed here yet." />
+        <div>
+          <TextField label="Email" value={email} readOnly disabled hint="Your sign-in email. It can’t be changed here yet." />
+          <EmailVerification email={email} verified={emailVerified} />
+        </div>
       </div>
       {update.error && !fieldError(update.error, 'displayName') && <Alert className="mt-4">{errorMessage(update.error)}</Alert>}
       <div className="mt-5 flex items-center gap-3">

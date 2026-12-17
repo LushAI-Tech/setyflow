@@ -4,6 +4,7 @@ import { Logo } from '@setlist/design-system'
 import { useAuthStore } from '../stores/auth-store'
 import { ListIcon, MusicIcon, StarIcon, UsersIcon } from './icons'
 import { UserMenu } from './UserMenu'
+import { VerifyEmailBanner } from './VerifyEmailBanner'
 
 const NAV = [
   { to: '/', label: 'Setlists', icon: <ListIcon />, end: true },
@@ -51,6 +52,7 @@ export function AppShell() {
           </div>
         </div>
       </header>
+      <VerifyEmailBanner />
 
       <main className="relative mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 sm:pb-16">
         <Outlet />

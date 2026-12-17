@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -8,18 +8,23 @@ import {
   type BandMember,
   BAND_THEMES,
   type BandTheme,
+  bandPeople,
   bandQueryOptions,
   bandThemeLabel,
   canManageBand,
   useAddBandMember,
   useDeleteBand,
   useRemoveBandMember,
+  useSetInviteLink,
   useUpdateBand,
   useUpdateBandMember,
 } from '../api/bands'
+import type { PersonCandidate } from '../api/people'
 import { PageHeader } from '../components/AppShell'
 import { BandCover } from '../components/BandCover'
-import { EditIcon, PlusIcon, TrashIcon } from '../components/icons'
+import { EditIcon, PlusIcon, ShareIcon, TrashIcon } from '../components/icons'
+import { InviteLinkDialog } from '../components/InviteLinkDialog'
+import { PersonPicker } from '../components/PersonPicker'
 import { BackLink, PageError, PageLoading } from '../components/QueryStates'
 import { ThemePicker } from '../components/ThemePicker'
 import { Avatar } from '../components/UserMenu'
@@ -33,6 +38,8 @@ export function BandPage() {
   const me = useAuthStore((s) => s.user)
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [inviting, setInviting] = useState(false)
+  const createInvite = useSetInviteLink(bandId)
   const remove = useRemoveBandMember(bandId)
   const deleteBand = useDeleteBand(bandId)
   const confirm = useConfirm()
@@ -67,12 +74,25 @@ export function BandPage() {
       {(remove.error || deleteBand.error) && <Alert className="mb-6">{errorMessage(remove.error ?? deleteBand.error)}</Alert>}
 
       <section className="rounded-3xl border border-white/10 bg-white/[0.04]">
-        <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-white/10 px-5 py-4">
           <h2 className="font-medium">Members</h2>
           {manager && (
-            <Button size="sm" icon={<PlusIcon />} onClick={() => setAdding(true)}>
-              Add member
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<ShareIcon size={16} />}
+                onClick={() => {
+                  setInviting(true)
+                  if (!b.inviteToken && !createInvite.isPending) createInvite.mutate()
+                }}
+              >
+                Invite with link
+              </Button>
+              <Button size="sm" icon={<PlusIcon />} onClick={() => setAdding(true)}>
+                Add member
+              </Button>
+            </div>
           )}
         </div>
         <ul className="divide-y divide-white/10">
@@ -82,7 +102,7 @@ export function BandPage() {
               const ok = await confirm(
                 self
                   ? { title: `Leave ${b.name}?`, description: 'You’ll lose access to its songs and setlists.', confirmLabel: 'Leave band' }
-                  : { title: `Remove ${m.displayName} from ${b.name}?`, description: 'They’ll lose access to its songs and setlists.', confirmLabel: 'Remove member' },
+                  : { title: `Remove ${m.displayName} from ${b.name}?`, description: `They’ll lose access to its songs and setlists.${b.inviteToken ? ' The invite link still works: make a new one if they shouldn’t rejoin.' : ''}`, confirmLabel: 'Remove member' },
               )
               if (ok) {
                 remove.mutate({ userId: m.userId, self }, { onSuccess: () => self && navigate('/my-bands', { replace: true }) })
@@ -120,6 +140,7 @@ export function BandPage() {
       )}
 
       {adding && <AddMemberDialog band={b} onClose={() => setAdding(false)} />}
+      {inviting && <InviteLinkDialog band={b} create={createInvite} onClose={() => setInviting(false)} />}
       {renaming && <EditBandDialog band={b} onClose={() => setRenaming(false)} />}
     </>
   )
@@ -164,16 +185,21 @@ function MemberRow({ band, member, isMe, onRemove }: { band: Band; member: BandM
 }
 
 function AddMemberDialog({ band, onClose }: { band: Band; onClose: () => void }) {
-  const [email, setEmail] = useState('')
+  const [person, setPerson] = useState<PersonCandidate | null>(null)
   const [role, setRole] = useState<'member' | 'admin'>('member')
   const add = useAddBandMember(band.id)
+  const addButton = useRef<HTMLButtonElement>(null)
+
+  // Picked someone: Enter adds them.
+  useEffect(() => {
+    if (person) addButton.current?.focus()
+  }, [person])
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    add.mutate({ email: email.trim(), role }, { onSuccess: onClose })
+    if (person) add.mutate({ userId: person.userId, role }, { onSuccess: onClose })
   }
 
-  const emailError = fieldError(add.error, 'email') ?? (add.error ? errorMessage(add.error) : undefined)
   return (
     <Dialog
       open
@@ -183,14 +209,25 @@ function AddMemberDialog({ band, onClose }: { band: Band; onClose: () => void })
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="member-form" disabled={!email.trim() || add.isPending}>
+          <Button ref={addButton} type="submit" form="member-form" disabled={!person || add.isPending}>
             {add.isPending ? 'Adding…' : 'Add member'}
           </Button>
         </>
       }
     >
       <form id="member-form" onSubmit={submit} className="space-y-4">
-        <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={emailError} autoFocus autoComplete="off" />
+        {add.error && <Alert>{fieldError(add.error, 'email') ?? errorMessage(add.error)}</Alert>}
+        <PersonPicker
+          source={bandPeople(band.id)}
+          addedText="is already in this band."
+          autoFocus
+          suggestAtOnce
+          value={person}
+          onChange={(next) => {
+            setPerson(next)
+            add.reset()
+          }}
+        />
         {band.myRole === 'owner' && (
           <Select label="Role" value={role} onChange={(e) => setRole(e.target.value as 'member' | 'admin')}>
             <option value="member">Member</option>

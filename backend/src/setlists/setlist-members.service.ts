@@ -23,12 +23,13 @@ import {
   SetlistAccess,
   type SetlistRole,
 } from './setlist-access.service.js';
+import { maskEmail } from '../users/users.repository.js';
 import type {
   SetMemberAccessDto,
   UpdateMemberAccessDto,
 } from './setlists.schemas.js';
 
-/** Someone in the access list. Emails only for the setlist's owners. */
+/** Someone in the access list. Emails only for the setlist's owners, and masked. */
 export interface Person {
   id: string;
   displayName: string;
@@ -71,7 +72,7 @@ export class SetlistMembersService {
       userId,
       'viewer',
     );
-    return this.people(setlist, role === 'owner');
+    return this.people(setlist, userId, role === 'owner');
   }
 
   /** Owner. What the band's plain members get unless set one by one. */
@@ -86,7 +87,7 @@ export class SetlistMembersService {
       .set({ memberAccess: dto.memberAccess })
       .where(eq(setlists.id, setlist.id))
       .returning();
-    return this.people(updated, true);
+    return this.people(updated, userId, true);
   }
 
   /**
@@ -142,7 +143,7 @@ export class SetlistMembersService {
           set: change,
         });
     }
-    return this.people(setlist, true);
+    return this.people(setlist, userId, true);
   }
 
   private async requireBandSetlist(setlistId: string, userId: string) {
@@ -157,6 +158,7 @@ export class SetlistMembersService {
 
   private async people(
     setlist: Setlist,
+    viewerId: string,
     withEmails: boolean,
   ): Promise<SetlistPeople> {
     const person = (u: {
@@ -168,7 +170,9 @@ export class SetlistMembersService {
       id: u.id,
       displayName: u.displayName,
       avatarUrl: u.avatarUrl,
-      ...(withEmails ? { email: u.email } : {}),
+      ...(withEmails
+        ? { email: u.id === viewerId ? u.email : maskEmail(u.email) }
+        : {}),
     });
     const userFields = {
       id: users.id,

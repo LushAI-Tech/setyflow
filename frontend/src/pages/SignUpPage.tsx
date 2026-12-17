@@ -13,6 +13,8 @@ type Field = 'displayName' | 'email' | 'password'
 export function SignUpPage() {
   const signUp = useSignUpMutation()
   const location = useLocation()
+  // From a band's invite link.
+  const joining = (location.state as { joining?: string } | null)?.joining
 
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
@@ -59,7 +61,7 @@ export function SignUpPage() {
       }
       blurb="Plan every show in minutes, share it with the whole band, and keep keys and tempos in sync on stage."
       title="Create your account"
-      subtitle="It takes less than a minute."
+      subtitle={joining ? `Then you’ll join ${joining}.` : 'It takes less than a minute.'}
       footer={
         <>
           Already have an account?{' '}

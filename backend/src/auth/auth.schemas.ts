@@ -27,3 +27,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password').max(4096),
 });
 export type LoginDto = z.infer<typeof loginSchema>;
+
+/** The token from a verification link. */
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1, 'The link is incomplete').max(200),
+});
+export type VerifyEmailDto = z.infer<typeof verifyEmailSchema>;

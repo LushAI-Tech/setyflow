@@ -12,6 +12,7 @@ import { AdminAuthorsPage } from './pages/AdminAuthorsPage'
 import { AdminAuthorPage } from './pages/AdminAuthorPage'
 import { BandPage } from './pages/BandPage'
 import { BandsPage } from './pages/BandsPage'
+import { JoinBandPage } from './pages/JoinBandPage'
 import { LivePage } from './pages/LivePage'
 import { LoginPage } from './pages/LoginPage'
 import { SetlistPage } from './pages/SetlistPage'
@@ -21,6 +22,7 @@ import { SongPage } from './pages/SongPage'
 import { ChartEditorPage } from './pages/ChartEditorPage'
 import { SongsPage } from './pages/SongsPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { VerifyEmailPage } from './pages/VerifyEmailPage'
 import { PublicSetlistPage } from './pages/PublicSetlistPage'
 import { PublicLiveViewPage } from './pages/PublicLiveViewPage'
 
@@ -109,6 +111,11 @@ function App() {
               </RequireAuth>
             }
           />
+          {/* From an email, so it may open on a device that isn't signed in. */}
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          {/* A band's invite link: opens signed out too, then sign up or log in to join. */}
+          <Route path="/join/:slug/:token" element={<JoinBandPage />} />
+          <Route path="/join/:token" element={<JoinBandPage />} />
           {/* Public links: anyone, signed in or not. */}
           <Route path="/s/:slug/:token" element={<PublicSetlistPage />} />
           <Route path="/s/:slug/:token/live" element={<PublicLiveViewPage />} />

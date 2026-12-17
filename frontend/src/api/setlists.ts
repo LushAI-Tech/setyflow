@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import type { PeopleSource } from './people'
 import { songKeys } from './songs'
 import type { SongCredit } from './writers'
 
@@ -387,8 +388,11 @@ function useShareWrite<TInput>(setlistId: string, fn: (input: TInput) => Promise
   })
 }
 
+/** Finds people to share the setlist with. */
+export const setlistPeople = (setlistId: string): PeopleSource => ({ path: `/setlists/${setlistId}/share-candidates`, key: setlistKeys.shares(setlistId) })
+
 export const useAddShare = (setlistId: string) =>
-  useShareWrite(setlistId, (input: { email?: string; bandId?: string; role: 'editor' | 'viewer' }) =>
+  useShareWrite(setlistId, (input: { userId?: string; bandId?: string; role: 'editor' | 'viewer' }) =>
     api<SetlistShare[]>(`/setlists/${setlistId}/shares`, { method: 'POST', body: input }),
   )
 

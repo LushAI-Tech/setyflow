@@ -11,6 +11,8 @@ import { type Errors, hasErrors, validateLogin } from '../lib/validation'
 export function LoginPage() {
   const login = useLoginMutation()
   const location = useLocation()
+  // From a band's invite link.
+  const joining = (location.state as { joining?: string } | null)?.joining
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -56,7 +58,7 @@ export function LoginPage() {
       }
       blurb="Pick up where your band left off: setlists, keys and tempos, all in sync before you hit the stage."
       title="Log in"
-      subtitle="Good to see you again."
+      subtitle={joining ? `Then you’ll join ${joining}.` : 'Good to see you again.'}
       footer={
         <>
           New to Setyflow?{' '}

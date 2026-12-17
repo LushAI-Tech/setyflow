@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datePassed, publicSetlistPath, setlistSlug } from './setlist-format'
+import { bandInvitePath, datePassed, publicSetlistPath, setlistSlug } from './setlist-format'
 
 describe('public link paths', () => {
   it('turns a name into plain words', () => {
@@ -17,6 +17,8 @@ describe('public link paths', () => {
   it('puts the name before the token, or leaves it out when nothing is left of it', () => {
     expect(publicSetlistPath('tok_en-1', 'Live')).toBe('/s/live/tok_en-1')
     expect(publicSetlistPath('tok_en-1', '🎸')).toBe('/s/tok_en-1')
+    expect(bandInvitePath('tok_en-1', 'The Band')).toBe('/join/the-band/tok_en-1')
+    expect(bandInvitePath('tok_en-1', '🎸')).toBe('/join/tok_en-1')
   })
 })
 

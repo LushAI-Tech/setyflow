@@ -98,3 +98,35 @@ export function useLogoutMutation() {
     },
   })
 }
+
+/** Emails a verification link to the signed-in user's address. */
+export function useSendVerificationEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<void>('/auth/email/verification', { method: 'POST' }),
+    onError: (error) => {
+      // Verified meanwhile, in another tab or on another device.
+      if (error instanceof ApiError && error.status === 409) void queryClient.invalidateQueries({ queryKey: authKeys.me() })
+    },
+  })
+}
+
+/**
+ * Uses up the token of a verification link. A query, though it's a POST, so a
+ * link is only ever sent once however often the page renders.
+ */
+export const verifyEmailQueryOptions = (token: string) =>
+  queryOptions({
+    queryKey: ['verify-email', token] as const,
+    queryFn: async ({ client }) => {
+      const result = await api<{ email: string }>('/auth/email/verify', { method: 'POST', body: { token } })
+      void client.invalidateQueries({ queryKey: authKeys.me() })
+      return result
+    },
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
