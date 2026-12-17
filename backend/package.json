@@ -16,6 +16,8 @@
     "start:prod": "node dist/main",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
+    "prod": "NODE_ENV=production pm2 start dist/main.js --name setyflow-backend -i 1",
+    "reload": "pm2 reload setyflow-backend",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
