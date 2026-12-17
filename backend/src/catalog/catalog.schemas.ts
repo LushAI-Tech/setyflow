@@ -4,12 +4,14 @@ import {
   clearable,
   durationSec,
   musicalKey,
+  songLink,
   text,
   timeSignature,
   uuid,
 } from '../common/validation.js';
 import { songThemes } from '../db/schema.js';
 import { creditsSchema } from '../writers/writers.schemas.js';
+import { publicDomainCollections } from './public-domain/public-domain-song.js';
 
 const year = z
   .number()
@@ -39,9 +41,24 @@ export type AddFromCatalogDto = z.infer<typeof addFromCatalogSchema>;
 
 export const catalogStatusSchema = z.enum(['draft', 'published', 'rejected']);
 
+/** `newest` and `oldest` go by when a song was published (or last moved between tabs). */
+export const catalogSortSchema = z.enum([
+  'newest',
+  'oldest',
+  'title',
+  'title_desc',
+  'artist',
+  'updated',
+]);
+export type CatalogSort = z.infer<typeof catalogSortSchema>;
+
 export const adminListCatalogSchema = z.object({
   status: catalogStatusSchema.default('published'),
   q: z.string().trim().max(100).optional(),
+  /** Omit for newest first on published songs, by title on the others. */
+  sort: catalogSortSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).max(100_000).default(0),
 });
 export type AdminListCatalogQuery = z.infer<typeof adminListCatalogSchema>;
 
@@ -75,6 +92,13 @@ export const createCatalogSongSchema = z
   .refine(chartNeedsPublicDomain, chartError);
 export type CreateCatalogSongDto = z.infer<typeof createCatalogSongSchema>;
 
+/** Adds the song on a supported site's page. Its lyrics come along only if it's public domain. */
+export const catalogFromLinkSchema = z.object({
+  url: songLink,
+  publicDomain: z.boolean().default(false),
+});
+export type CatalogFromLinkDto = z.infer<typeof catalogFromLinkSchema>;
+
 /** Omit a field to keep it, `null` to clear it. `status` publishes or rejects. */
 export const updateCatalogSongSchema = z.object({
   title: text(200, 'Title').optional(),
@@ -95,13 +119,6 @@ export const updateCatalogSongSchema = z.object({
 export type UpdateCatalogSongDto = z.infer<typeof updateCatalogSongSchema>;
 
 export const startImportSchema = z.object({
-  /** MusicBrainz search text, e.g. `amazing grace` or `artist:"Hillsong Worship"`. */
-  query: text(200, 'Search'),
-  limit: z
-    .number()
-    .int()
-    .min(1, 'At least 1 song')
-    .max(50, 'At most 50 songs per import')
-    .default(10),
+  collection: z.enum(publicDomainCollections),
 });
 export type StartImportDto = z.infer<typeof startImportSchema>;

@@ -34,23 +34,17 @@ export const CATALOG_STATUS: Record<CatalogStatus, { label: string; tone: 'green
 export interface AdminCatalogSong extends CatalogSong {
   status: CatalogStatus
   source: 'admin' | 'import'
-  musicbrainzId: string | null
   reviewNote: string | null
   reviewedAt: string | null
   createdAt: string
 }
 
-export interface CatalogImport {
-  id: string
-  query: string
-  limit: number
-  status: 'running' | 'done' | 'failed'
-  found: number
-  created: number
-  skipped: number
-  error: string | null
-  startedAt: string
-  finishedAt: string | null
+/** Public-domain songs that ship with the app, ready to import as drafts. */
+export interface PublicDomainCollection {
+  collection: 'christmas-songs' | 'open-hymnal'
+  total: number
+  /** Already in the catalog, whatever their status. */
+  imported: number
 }
 
 /** Admin create/edit. On update, `null` clears a field. */
@@ -73,7 +67,7 @@ export const catalogKeys = {
   all: ['catalog'] as const,
   search: (q: string, theme?: SongTheme) => [...catalogKeys.all, 'search', q, theme ?? 'all'] as const,
   admin: ['admin', 'catalog'] as const,
-  adminList: (status: CatalogStatus, q: string) => [...catalogKeys.admin, 'list', status, q] as const,
+  adminList: (status: CatalogStatus, q: string, sort: CatalogSort, page: number) => [...catalogKeys.admin, 'list', status, q, sort, page] as const,
   adminSong: (id: string) => [...catalogKeys.admin, 'song', id] as const,
   summary: () => [...catalogKeys.admin, 'summary'] as const,
   imports: () => [...catalogKeys.admin, 'imports'] as const,
@@ -110,13 +104,35 @@ export function useAddFromCatalog() {
 
 /* ------------------------------ admin ------------------------------ */
 
-export const adminCatalogQueryOptions = (status: CatalogStatus, q: string) =>
+export const ADMIN_CATALOG_PAGE_SIZE = 25
+
+export type CatalogSort = 'newest' | 'oldest' | 'title' | 'title_desc' | 'artist' | 'updated'
+
+export const CATALOG_SORTS: { value: CatalogSort; label: string }[] = [
+  { value: 'newest', label: 'Last added' },
+  { value: 'oldest', label: 'First added' },
+  { value: 'title', label: 'Title A–Z' },
+  { value: 'title_desc', label: 'Title Z–A' },
+  { value: 'artist', label: 'Artist A–Z' },
+  { value: 'updated', label: 'Recently edited' },
+]
+
+/** How a tab is sorted until the admin picks something else. */
+export const defaultCatalogSort = (status: CatalogStatus): CatalogSort => (status === 'published' ? 'newest' : 'title')
+
+/** One page (from 1) of a tab, and how many songs match in all. */
+export const adminCatalogQueryOptions = (status: CatalogStatus, q: string, sort: CatalogSort, page: number) =>
   queryOptions({
-    queryKey: catalogKeys.adminList(status, q),
+    queryKey: catalogKeys.adminList(status, q, sort, page),
     queryFn: () => {
-      const search = new URLSearchParams({ status })
+      const search = new URLSearchParams({
+        status,
+        sort,
+        limit: String(ADMIN_CATALOG_PAGE_SIZE),
+        offset: String((page - 1) * ADMIN_CATALOG_PAGE_SIZE),
+      })
       if (q) search.set('q', q)
-      return api<AdminCatalogSong[]>(`/admin/catalog?${search}`)
+      return api<{ songs: AdminCatalogSong[]; total: number }>(`/admin/catalog?${search}`)
     },
     placeholderData: keepPreviousData,
   })
@@ -131,14 +147,12 @@ export const adminCatalogSongQueryOptions = (id: string) =>
 export const catalogSummaryQueryOptions = queryOptions({
   queryKey: catalogKeys.summary(),
   queryFn: () =>
-    api<{ counts: Record<CatalogStatus, number>; importerConfigured: boolean }>('/admin/catalog/summary'),
+    api<{ counts: Record<CatalogStatus, number> }>('/admin/catalog/summary'),
 })
 
-/** Recent imports; polls every 2 s while one is running. */
-export const catalogImportsQueryOptions = queryOptions({
+export const publicDomainCollectionsQueryOptions = queryOptions({
   queryKey: catalogKeys.imports(),
-  queryFn: () => api<CatalogImport[]>('/admin/catalog/imports'),
-  refetchInterval: (query) => (query.state.data?.some((i) => i.status === 'running') ? 2000 : false),
+  queryFn: () => api<PublicDomainCollection[]>('/admin/catalog/imports'),
 })
 
 function useInvalidateCatalog() {
@@ -156,6 +170,16 @@ export function useCreateCatalogSong() {
   return useMutation({
     mutationFn: (input: CatalogSongInput & { allowDuplicate?: boolean }) =>
       api<AdminCatalogSong>('/admin/catalog', { method: 'POST', body: withoutNulls(input) }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Publishes the song on a supported site's page; its lyrics only if it's public domain. */
+export function useCreateCatalogSongFromLink() {
+  const invalidate = useInvalidateCatalog()
+  return useMutation({
+    mutationFn: (body: { url: string; publicDomain: boolean }) =>
+      api<AdminCatalogSong>('/admin/catalog/from-link', { method: 'POST', body: { ...body, url: body.url.trim() } }),
     onSuccess: invalidate,
   })
 }
@@ -178,15 +202,13 @@ export function useDeleteCatalogSong() {
   })
 }
 
-export function useStartImport() {
-  const queryClient = useQueryClient()
+/** Adds a collection's songs as drafts, skipping any already in the catalog. */
+export function useImportCollection() {
+  const invalidate = useInvalidateCatalog()
   return useMutation({
-    mutationFn: (input: { query: string; limit: number }) =>
-      api<CatalogImport>('/admin/catalog/imports', { method: 'POST', body: input }),
-    onSuccess: (job) => {
-      queryClient.setQueryData<CatalogImport[]>(catalogKeys.imports(), (old) => [job, ...(old ?? [])])
-      void queryClient.invalidateQueries({ queryKey: catalogKeys.imports() })
-    },
+    mutationFn: (collection: PublicDomainCollection['collection']) =>
+      api<{ created: number; skipped: number }>('/admin/catalog/imports', { method: 'POST', body: { collection } }),
+    onSuccess: invalidate,
   })
 }
 

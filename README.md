@@ -10,7 +10,7 @@ Setyflow is a setlist app for bands and solo musicians. It keeps your songs, you
 - **Running time**: the app adds up each set as you build it and compares the total with the show's target length.
 - **Bands and sharing**: bands have owner, admin and member roles. You can share a setlist with a person or a whole band as editor or viewer, or send a read-only public link (`/s/:token`).
 - **Live mode**: full screen, with the chart for the current song. It works with page-turner pedals and the keyboard, keeps the screen awake, and tracks which songs were played or skipped. Live state syncs to other devices and to public-link viewers in real time over Server-Sent Events.
-- **Song catalog**: a shared catalog of well-known songs that users can search and add to their own library. Admins curate it. An importer pulls candidates from MusicBrainz, uses Claude to clean them up, and saves them as drafts for an admin to review.
+- **Song catalog**: a shared catalog of well-known songs that users can search and add to their own library. Admins curate it. It ships with public-domain hymns and carols that an admin can import as drafts and review.
 - **Status tracking**: a setlist moves from `draft` to `ready` to `performed`. Duplicate a setlist to reuse it for another show.
 
 ## Repository layout
@@ -33,7 +33,7 @@ Prerequisites: Node.js 24+, Yarn 1.x, and Docker (for the local database).
 ```bash
 cd backend
 yarn install
-cp .env.example .env   # DATABASE_URL, FRONTEND_ORIGINS, PORT, storage and importer settings
+cp .env.example .env   # DATABASE_URL, FRONTEND_ORIGINS, PORT, storage settings
 yarn db:up             # starts Postgres 17 in Docker
 yarn db:migrate        # applies the migrations in drizzle/
 yarn start:dev
@@ -68,7 +68,6 @@ Backend settings go in `backend/.env`. See [`backend/.env.example`](backend/.env
 | `DATABASE_URL` | PostgreSQL connection string (required) |
 | `FRONTEND_ORIGINS` | Comma-separated web app origins that may sign in with the session cookie |
 | `PORT` | HTTP port (default `3020`) |
-| `MUSICBRAINZ_USER_AGENT`, `ANTHROPIC_API_KEY` | Turn on the catalog importer. Without them the importer returns 503 and the rest of the catalog still works. |
 | `STORAGE_DRIVER` | `local` (development) or `s3` (S3, R2, MinIO), for profile pictures and band covers |
 | `MEDIA_PUBLIC_URL` | Where browsers load images from (defaults to `/api/media`) |
 

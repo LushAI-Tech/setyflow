@@ -12,37 +12,8 @@ import { createTestDb } from './support/test-db.js';
 import { eq } from 'drizzle-orm';
 import { users } from '../src/db/schema.js';
 import type { Database } from '../src/db/types.js';
-import { CatalogImportService } from '../src/catalog/catalog-import.service.js';
-import {
-  type CatalogCandidate,
-  CatalogNormalizer,
-  type NormalizedEntry,
-  SongSource,
-} from '../src/catalog/song-source.js';
 
 type Agent = { email: string; cookie: string };
-
-const MB1 = '11111111-1111-4111-8111-111111111111';
-const MB2 = '22222222-2222-4222-8222-222222222222';
-const MB3 = '33333333-3333-4333-8333-333333333333';
-
-class FakeSource extends SongSource {
-  configured = true;
-  candidates: CatalogCandidate[] = [];
-  fail: string | null = null;
-  async search(): Promise<CatalogCandidate[]> {
-    if (this.fail) throw new Error(this.fail);
-    return this.candidates;
-  }
-}
-
-class FakeNormalizer extends CatalogNormalizer {
-  configured = true;
-  entries: NormalizedEntry[] = [];
-  async normalize(): Promise<NormalizedEntry[]> {
-    return this.entries;
-  }
-}
 
 describe('Global song catalog (e2e)', () => {
   let app: INestApplication<App>;
@@ -52,8 +23,6 @@ describe('Global song catalog (e2e)', () => {
   let admin: Agent;
   let alice: Agent;
   let bob: Agent;
-  const source = new FakeSource();
-  const normalizer = new FakeNormalizer();
 
   beforeAll(async () => {
     const testDb = await createTestDb();
@@ -73,10 +42,6 @@ describe('Global song catalog (e2e)', () => {
           timeToBlockExpire: 0,
         }),
       })
-      .overrideProvider(SongSource)
-      .useValue(source)
-      .overrideProvider(CatalogNormalizer)
-      .useValue(normalizer)
       .compile();
     app = configureApp(moduleRef.createNestApplication());
     await app.init();
@@ -143,7 +108,10 @@ describe('Global song catalog (e2e)', () => {
     await request(app.getHttpServer()).get('/catalog').expect(401);
     await as(alice).get('/admin/catalog').expect(403);
     await as(alice).post('/admin/catalog', { title: 'Nope' }).expect(403);
-    await as(alice).post('/admin/catalog/imports', { query: 'x' }).expect(403);
+    await as(alice)
+      .post('/admin/catalog/imports', { collection: 'open-hymnal' })
+      .expect(403);
+    await as(alice).get('/admin/catalog/imports').expect(403);
     const me = await as(admin).get('/auth/me').expect(200);
     expect(me.body.isAdmin).toBe(true);
     expect((await as(alice).get('/auth/me')).body.isAdmin).toBe(false);
@@ -543,125 +511,142 @@ describe('Global song catalog (e2e)', () => {
     ).toHaveLength(2);
   });
 
-  it('imports drafts for review; drafts stay hidden until published', async () => {
-    source.candidates = [
-      candidate(MB1, 'Be Thou My Vision (Live)'),
-      candidate(MB2, 'Be Thou My Vision'),
-      candidate(MB3, 'Holy Holy Holy'),
-    ];
-    normalizer.entries = [
-      {
-        musicbrainzId: MB2,
-        title: 'Be Thou My Vision',
-        originalArtist: null,
-        year: 1905,
-        writers: [{ name: 'Dallán Forgaill', role: 'words' }],
-        note: 'Years disagree between releases',
-      },
-      {
-        musicbrainzId: '99999999-9999-4999-8999-999999999999', // invented: ignored
-        title: 'Made Up',
-        originalArtist: null,
-        year: null,
-        writers: [],
-        note: null,
-      },
-      {
-        musicbrainzId: MB3,
-        title: 'Holy, Holy, Holy',
-        originalArtist: 'Choir',
-        year: 1861,
-        writers: [],
-        note: null,
-      },
-    ];
+  it('lists published songs last added first, or in the order asked for', async () => {
+    const ids: Record<string, string> = {};
+    for (const [title, originalArtist] of [
+      ['Sortable B', 'Zed'],
+      ['Sortable C', undefined],
+      ['Sortable A', 'abe'],
+    ] as const) {
+      const res = await as(admin)
+        .post('/admin/catalog', { title, originalArtist })
+        .expect(201);
+      ids[title] = res.body.id;
+    }
+    const order = async (sort?: string) =>
+      (
+        await as(admin)
+          .get(`/admin/catalog?q=Sortable${sort ? `&sort=${sort}` : ''}`)
+          .expect(200)
+      ).body.songs
+        .map((s: { title: string }) => s.title.at(-1))
+        .join('');
+    expect(await order()).toBe('ACB');
+    expect(await order('oldest')).toBe('BCA');
+    expect(await order('title')).toBe('ABC');
+    expect(await order('title_desc')).toBe('CBA');
+    expect(await order('artist')).toBe('ABC');
 
-    const started = await as(admin)
-      .post('/admin/catalog/imports', { query: 'hymns', limit: 3 })
-      .expect(202);
-    await app.get(CatalogImportService).running;
-    const job = (
-      await as(admin)
-        .get(`/admin/catalog/imports/${started.body.id}`)
-        .expect(200)
-    ).body;
-    expect(job).toMatchObject({
-      status: 'done',
-      found: 3,
-      created: 2,
-      skipped: 1,
-    });
-
-    const drafts = (
-      await as(admin).get('/admin/catalog?status=draft').expect(200)
-    ).body;
-    expect(drafts.map((d: { title: string }) => d.title).sort()).toEqual([
-      'Be Thou My Vision',
-      'Holy, Holy, Holy',
-    ]);
-    const vision = drafts.find(
-      (d: { title: string }) => d.title === 'Be Thou My Vision',
-    );
-    expect(vision).toMatchObject({
-      source: 'import',
-      musicbrainzId: MB2,
-      reviewNote: 'Years disagree between releases',
-      durationSec: 200,
-      referenceUrl: `https://musicbrainz.org/recording/${MB2}`,
-    });
-
-    expect((await as(bob).get('/catalog?q=vision')).body).toEqual([]);
-    await as(bob).post(`/catalog/${vision.id}/add`, {}).expect(404);
-
-    const published = await as(admin)
-      .patch(`/admin/catalog/${vision.id}`, { status: 'published', key: 'D' })
+    await as(admin)
+      .patch(`/admin/catalog/${ids['Sortable B']}`, { bpm: 90 })
       .expect(200);
-    expect(published.body.reviewedAt).not.toBeNull();
-    const seen = (await as(bob).get('/catalog?q=vision')).body;
-    expect(seen.map((s: { key: string }) => s.key)).toEqual(['D']);
-
-    const summary = (await as(admin).get('/admin/catalog/summary')).body;
-    expect(summary.counts).toMatchObject({ draft: 1 });
-    expect(summary.importerConfigured).toBe(true);
-
-    // A second import of the same songs creates nothing new.
-    await as(admin)
-      .post('/admin/catalog/imports', { query: 'hymns', limit: 3 })
-      .expect(202);
-    await app.get(CatalogImportService).running;
-    const [latest] = (await as(admin).get('/admin/catalog/imports')).body;
-    expect(latest).toMatchObject({ status: 'done', created: 0 });
+    expect(await order('updated')).toBe('BAC');
+    // An edit doesn't make it newly added; publishing it again does.
+    expect(await order()).toBe('ACB');
+    for (const status of ['draft', 'published'])
+      await as(admin)
+        .patch(`/admin/catalog/${ids['Sortable B']}`, { status })
+        .expect(200);
+    expect(await order()).toBe('BAC');
+    await as(admin).get('/admin/catalog?sort=nope').expect(400);
   });
 
-  it('records a failed import', async () => {
-    source.fail = 'MusicBrainz answered 500';
+  it('imports public-domain songs as drafts, once, hidden until published', async () => {
+    type Song = Record<string, unknown> & { id: string; title: string };
+    const page = async (query: string) =>
+      (await as(admin).get(`/admin/catalog?${query}`).expect(200)).body as {
+        songs: Song[];
+        total: number;
+      };
+    const drafts = async () => {
+      const songs: Song[] = [];
+      for (;;) {
+        const next = await page(
+          `status=draft&limit=100&offset=${songs.length}`,
+        );
+        songs.push(...next.songs);
+        if (!next.songs.length || songs.length >= next.total) return songs;
+      }
+    };
+    const status = async (collection: string) =>
+      (
+        (await as(admin).get('/admin/catalog/imports').expect(200)).body as {
+          collection: string;
+          total: number;
+          imported: number;
+        }[]
+      ).find((c) => c.collection === collection)!;
+
     await as(admin)
-      .post('/admin/catalog/imports', { query: 'broken' })
-      .expect(202);
-    await app.get(CatalogImportService).running;
-    const [latest] = (await as(admin).get('/admin/catalog/imports')).body;
-    expect(latest).toMatchObject({
-      status: 'failed',
-      error: 'MusicBrainz answered 500',
+      .post('/admin/catalog/imports', { collection: 'nope' })
+      .expect(400);
+
+    const carols = await status('christmas-songs');
+    expect(carols).toMatchObject({ imported: 0 });
+    const first = await as(admin)
+      .post('/admin/catalog/imports', { collection: 'christmas-songs' })
+      .expect(200);
+    expect(first.body).toEqual({ created: carols.total, skipped: 0 });
+
+    const hymnal = await status('open-hymnal');
+    await as(admin)
+      .post('/admin/catalog/imports', { collection: 'open-hymnal' })
+      .expect(200);
+    // Every draft is on exactly one page, or some could never be reviewed.
+    const all = await drafts();
+    expect(new Set(all.map((s) => s.id)).size).toBe(
+      carols.total + hymnal.total,
+    );
+    expect(all).toHaveLength(carols.total + hymnal.total);
+    const first25 = await page('status=draft');
+    expect(first25.songs).toHaveLength(25);
+    expect(first25.total).toBe(all.length);
+    const matches = await page('status=draft&q=Amazing Grace&limit=1');
+    expect(matches.songs).toHaveLength(1);
+    expect(matches.total).toBeLessThan(all.length);
+    expect((await page('status=draft&offset=5000')).songs).toEqual([]);
+    await as(admin).get('/admin/catalog?limit=0').expect(400);
+
+    const carol = all.find(
+      (s) => s.title === 'Angels From The Realms Of Glory',
+    )!;
+    expect(carol).toMatchObject({
+      status: 'draft',
+      source: 'import',
+      publicDomain: true,
+      // The key its chords are written in, not the one heard with a capo.
+      key: 'G',
+      timeSignature: '4/4',
     });
-    source.fail = null;
-  });
+    expect(carol.chart).toContain("[C]Wing your [G]flight o'er");
+    expect(all.find((s) => s.title === 'Amazing Grace')).toMatchObject({
+      key: 'G',
+      year: 1779,
+      writers: expect.arrayContaining([
+        expect.objectContaining({ name: 'John Newton', role: 'words' }),
+      ]),
+    });
 
-  it('answers 503 when the importer is not configured', async () => {
-    normalizer.configured = false;
-    await as(admin).post('/admin/catalog/imports', { query: 'x' }).expect(503);
-    normalizer.configured = true;
+    const search = '/catalog?q=Angels From The Realms';
+    expect((await as(bob).get(search)).body).toEqual([]);
+    await as(bob).post(`/catalog/${carol.id}/add`, {}).expect(404);
+    await as(admin)
+      .patch(`/admin/catalog/${carol.id}`, { status: 'published' })
+      .expect(200);
+    const [seen] = (await as(bob).get(search)).body;
+    expect(seen.chart).toBe(carol.chart);
+
+    // Again: published and rejected songs don't come back.
+    const other = all.find((s) => s.title === 'The Holly And The Ivy')!;
+    await as(admin)
+      .patch(`/admin/catalog/${other.id}`, { status: 'rejected' })
+      .expect(200);
+    const again = await as(admin)
+      .post('/admin/catalog/imports', { collection: 'christmas-songs' })
+      .expect(200);
+    expect(again.body).toEqual({ created: 0, skipped: carols.total });
+    expect(await status('christmas-songs')).toMatchObject({
+      imported: carols.total,
+    });
   });
 });
-
-function candidate(id: string, title: string): CatalogCandidate {
-  return {
-    musicbrainzId: id,
-    title,
-    artist: 'Choir',
-    year: 1990,
-    durationSec: 200,
-    disambiguation: null,
-    writers: [],
-  };
-}

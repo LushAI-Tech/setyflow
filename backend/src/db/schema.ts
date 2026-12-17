@@ -587,13 +587,18 @@ export const catalogStatus = pgEnum('catalog_status', [
   'rejected',
 ]);
 export const catalogSource = pgEnum('catalog_source', ['admin', 'import']);
+
 export const catalogImportStatus = pgEnum('catalog_import_status', [
   'running',
   'done',
   'failed',
 ]);
 
-/** One run of the MusicBrainz + Claude importer, started by an admin. */
+/**
+ * Unused: runs of the old MusicBrainz importer. Kept for one release, because
+ * the version being replaced still reads it during a deploy. Drop it in the
+ * next one, with `musicbrainz_id` and `import_id` on `catalog_songs`.
+ */
 export const catalogImports = pgTable(
   'catalog_imports',
   {
@@ -642,11 +647,14 @@ export const catalogSongs = pgTable(
     chart: text('chart'),
     status: catalogStatus('status').notNull(),
     source: catalogSource('source').notNull(),
-    /** MusicBrainz recording id, for imported entries; dedupes imports. */
+    /** Unused; see `catalogImports`. */
     musicbrainzId: uuid('musicbrainz_id'),
+    /** Unused; see `catalogImports`. */
     importId: uuid('import_id').references(() => catalogImports.id, {
       onDelete: 'set null',
     }),
+    /** Which bundled public-domain song it came from (its `ref`); dedupes imports. */
+    sourceRef: text('source_ref'),
     /** The importer's notes for the reviewing admin. */
     reviewNote: text('review_note'),
     createdBy: uuid('created_by').references(() => users.id, {
@@ -679,6 +687,7 @@ export const catalogSongs = pgTable(
       sql`${t.chart} IS NULL OR ${t.publicDomain}`,
     ),
     uniqueIndex('catalog_songs_musicbrainz_id_unique').on(t.musicbrainzId),
+    uniqueIndex('catalog_songs_source_ref_unique').on(t.sourceRef),
     index('catalog_songs_status_title_idx').on(
       t.status,
       sql`lower(${t.title})`,
@@ -721,7 +730,6 @@ export const relations = defineRelations(
     setlistItems,
     writers,
     songWriters,
-    catalogImports,
     catalogSongs,
     catalogSongWriters,
   },

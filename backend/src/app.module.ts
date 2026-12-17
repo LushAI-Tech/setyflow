@@ -63,6 +63,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         },
         // The page a verification link opens.
         emailVerification: { url: `${appUrl(config)}/verify-email` },
+        // The page a password reset link opens.
+        passwordReset: { url: `${appUrl(config)}/reset-password`, ttl: '1h' },
       }),
     }),
     // Default: 100 requests/minute per IP. Auth routes set stricter limits.

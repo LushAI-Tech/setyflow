@@ -160,14 +160,6 @@ export function AdminCatalogSongPage() {
               </a>
             </div>
           )}
-          {s.musicbrainzId && (
-            <div>
-              <h3 className="mb-2 text-white/55">MusicBrainz</h3>
-              <a href={`https://musicbrainz.org/work/${s.musicbrainzId}`} target="_blank" rel="noreferrer noopener" className="break-all text-violet hover:underline">
-                {s.musicbrainzId}
-              </a>
-            </div>
-          )}
           <div>
             <h3 className="mb-2 text-white/55">Added</h3>
             <p className="text-white/80">{new Date(s.createdAt).toLocaleDateString()}</p>

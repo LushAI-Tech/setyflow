@@ -13,8 +13,10 @@ import { AdminAuthorPage } from './pages/AdminAuthorPage'
 import { BandPage } from './pages/BandPage'
 import { BandsPage } from './pages/BandsPage'
 import { JoinBandPage } from './pages/JoinBandPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LivePage } from './pages/LivePage'
 import { LoginPage } from './pages/LoginPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SetlistPage } from './pages/SetlistPage'
 import { SetlistsPage } from './pages/SetlistsPage'
 import { SignUpPage } from './pages/SignUpPage'
@@ -113,6 +115,7 @@ function App() {
           />
           {/* From an email, so it may open on a device that isn't signed in. */}
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           {/* A band's invite link: opens signed out too, then sign up or log in to join. */}
           <Route path="/join/:slug/:token" element={<JoinBandPage />} />
           <Route path="/join/:token" element={<JoinBandPage />} />
@@ -135,6 +138,14 @@ function App() {
             element={
               <RedirectIfAuthenticated>
                 <SignUpPage />
+              </RedirectIfAuthenticated>
+            }
+          />
+          <Route
+            path="/forgot-password"
+            element={
+              <RedirectIfAuthenticated>
+                <ForgotPasswordPage />
               </RedirectIfAuthenticated>
             }
           />

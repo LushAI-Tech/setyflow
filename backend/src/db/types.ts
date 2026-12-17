@@ -2,7 +2,6 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type {
   bandMembers,
   bands,
-  catalogImports,
   catalogSongs,
   oauthAccounts,
   relations,
@@ -54,4 +53,3 @@ export type WriterRole = SongWriter['role'];
 export type CatalogSong = typeof catalogSongs.$inferSelect;
 export type NewCatalogSong = typeof catalogSongs.$inferInsert;
 export type CatalogStatus = CatalogSong['status'];
-export type CatalogImport = typeof catalogImports.$inferSelect;

@@ -57,3 +57,8 @@ export const tuning = trimmed(50, 'Tuning');
 /** For PATCH bodies: field may be omitted (keep), null (clear) or a value (set). */
 export const clearable = <T extends z.ZodType>(schema: T) =>
   schema.nullable().optional();
+
+/** A link to a song's page, for adding the song from it. */
+export const songLink = z
+  .url({ protocol: /^https?$/, error: 'Enter a valid http(s) link' })
+  .max(2000);

@@ -18,6 +18,8 @@ import '../auth/auth.types.js';
 import {
   type AdminListCatalogQuery,
   adminListCatalogSchema,
+  type CatalogFromLinkDto,
+  catalogFromLinkSchema,
   type CreateCatalogSongDto,
   createCatalogSongSchema,
   type StartImportDto,
@@ -28,7 +30,7 @@ import {
 import { CatalogImportService } from './catalog-import.service.js';
 import { CatalogService } from './catalog.service.js';
 
-/** Curating the catalog and running the importer. Admins only. */
+/** Curating the catalog and importing public-domain songs. Admins only. */
 @Controller('admin/catalog')
 @UseGuards(AdminGuard)
 export class AdminCatalogController {
@@ -44,33 +46,26 @@ export class AdminCatalogController {
     return this.catalog.adminList(query);
   }
 
-  /** Entries per status, plus whether the importer is configured. */
+  /** Entries per status. */
   @Get('summary')
   async summary() {
-    return {
-      counts: await this.catalog.adminCounts(),
-      importerConfigured: this.imports.configured,
-    };
+    return { counts: await this.catalog.adminCounts() };
   }
 
+  /** The bundled public-domain collections, and how much of each is already imported. */
   @Get('imports')
   listImports() {
-    return this.imports.list();
+    return this.imports.collections();
   }
 
-  /** Starts a background import. 202; poll `GET imports/:id` for progress. */
+  /** Adds a collection's songs as drafts, skipping any imported before. */
   @Post('imports')
-  @HttpCode(HttpStatus.ACCEPTED)
+  @HttpCode(HttpStatus.OK)
   startImport(
     @CurrentUser('id') userId: string,
     @Body({ schema: startImportSchema }) body: StartImportDto,
   ) {
-    return this.imports.start(userId, body);
-  }
-
-  @Get('imports/:importId')
-  getImport(@Param('importId', { schema: uuid }) importId: string) {
-    return this.imports.get(importId);
+    return this.imports.run(userId, body.collection);
   }
 
   // After the fixed paths above, so `summary` and `imports` aren't read as ids.
@@ -86,6 +81,15 @@ export class AdminCatalogController {
     @Body({ schema: createCatalogSongSchema }) body: CreateCatalogSongDto,
   ) {
     return this.catalog.create(userId, body);
+  }
+
+  /** Publishes the song on a supported site's page immediately. */
+  @Post('from-link')
+  createFromLink(
+    @CurrentUser('id') userId: string,
+    @Body({ schema: catalogFromLinkSchema }) body: CatalogFromLinkDto,
+  ) {
+    return this.catalog.createFromLink(userId, body);
   }
 
   @Patch(':catalogSongId')

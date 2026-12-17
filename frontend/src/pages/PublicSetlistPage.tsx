@@ -137,7 +137,7 @@ function SongRow({ item, number }: { item: PublicItem; number: number }) {
         <span className="w-6 shrink-0 pt-0.5 text-right text-white/40 tabular-nums">{number}</span>
         <div className="min-w-0 flex-1">
           <div className="font-medium">{item.title ?? 'Untitled song'}</div>
-          {(item.artist || item.writers.length > 0) && <div className="truncate text-sm text-white/55">{[item.artist, item.writers.join(', ')].filter(Boolean).join(' · ')}</div>}
+          {(item.artist || item.writers.length > 0) && <div className="truncate text-sm text-white/55">{[item.writers.join(', '), item.artist].filter(Boolean).join(' · ')}</div>}
           {chips.length > 0 && <div className="mt-1 text-sm text-gold/90 tabular-nums">{chips.join(' · ')}</div>}
           {(item.leadVocal || item.notes) && (
             <div className="mt-1 space-y-0.5 text-sm text-white/70">

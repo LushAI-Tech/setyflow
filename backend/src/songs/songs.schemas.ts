@@ -5,6 +5,7 @@ import {
   clearable,
   durationSec,
   musicalKey,
+  songLink,
   text,
   timeSignature,
   tuning,
@@ -56,6 +57,13 @@ export const createSongSchema = z.object({
   writers: creditsSchema.optional(),
 });
 export type CreateSongDto = z.infer<typeof createSongSchema>;
+
+/** Adds the song on a supported site's page. Omit `bandId` for your personal library. */
+export const addSongFromLinkSchema = z.object({
+  url: songLink,
+  bandId: uuid.nullable().optional(),
+});
+export type AddSongFromLinkDto = z.infer<typeof addSongFromLinkSchema>;
 
 /** Omit a field to keep it, `null` to clear it. `archived` archives or restores. */
 export const updateSongSchema = z.object({

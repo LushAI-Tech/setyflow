@@ -200,7 +200,6 @@ export function CatalogSongSummary({ song, adminLinks = false }: { song: Catalog
       </div>
       {adminLinks ? (
         <div className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-white/60">
-          {(song.originalArtist || song.year) && <span className="max-w-full truncate">{[song.originalArtist, song.year].filter(Boolean).join(' · ')}</span>}
           {song.writers.length > 0 && (
             <span className="max-w-full wrap-anywhere">
               by{' '}
@@ -215,10 +214,16 @@ export function CatalogSongSummary({ song, adminLinks = false }: { song: Catalog
               ))}
             </span>
           )}
+          {(song.originalArtist || song.year) && (
+            <span className="max-w-full truncate">
+              {song.writers.length > 0 && '· '}
+              {[song.originalArtist, song.year].filter(Boolean).join(' · ')}
+            </span>
+          )}
         </div>
       ) : (
         <div className="mt-0.5 truncate text-sm text-white/60">
-          {[song.originalArtist, song.year, writerNames(song.writers)].filter(Boolean).join(' · ') || ' '}
+          {[writerNames(song.writers), song.originalArtist, song.year].filter(Boolean).join(' · ') || ' '}
         </div>
       )}
       {details.length > 0 && <div className="mt-0.5 text-xs text-white/45 tabular-nums">{details.join(' · ')}</div>}

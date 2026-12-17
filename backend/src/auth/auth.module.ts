@@ -9,17 +9,28 @@ import {
   EmailVerificationMailer,
   VerifyEmailMail,
 } from './email-verification.mailer.js';
+import { PasswordResetController } from './password-reset.controller.js';
+import {
+  PasswordResetMail,
+  PasswordResetMailer,
+} from './password-reset.mailer.js';
 import { SessionAuth } from './session-auth.provider.js';
 
 @Module({
   imports: [UsersModule],
-  controllers: [AuthController, EmailVerificationController],
+  controllers: [
+    AuthController,
+    EmailVerificationController,
+    PasswordResetController,
+  ],
   providers: [
     CredentialsService,
     DrizzleSessionStore,
     DrizzleEmailTokenStore,
     EmailVerificationMailer,
     VerifyEmailMail,
+    PasswordResetMailer,
+    PasswordResetMail,
     SessionAuth,
   ],
 })

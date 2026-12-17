@@ -133,6 +133,19 @@ function forCreate(input: SongInput) {
   return Object.fromEntries(Object.entries(input).filter(([, v]) => v !== null && v !== ''))
 }
 
+/** Adds the song on a supported site's page to a library (`bandId` null = personal). */
+export function useAddSongFromLink() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { url: string; bandId: string | null }) => api<Song>('/songs/from-link', { method: 'POST', body: { ...body, url: body.url.trim() } }),
+    onSuccess: (song) => {
+      queryClient.setQueryData(songKeys.detail(song.id), song)
+      void queryClient.invalidateQueries({ queryKey: songKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: ['writers'] })
+    },
+  })
+}
+
 export function useCreateSong() {
   const queryClient = useQueryClient()
   return useMutation({

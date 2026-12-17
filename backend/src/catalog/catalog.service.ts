@@ -8,6 +8,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   and,
   asc,
+  desc,
   eq,
   exists,
   ilike,
@@ -33,9 +34,12 @@ import type {
   SongTheme,
 } from '../db/types.js';
 import { type SongCredit, WritersService } from '../writers/writers.service.js';
+import { SongLinksService } from '../song-links/song-links.service.js';
 import type {
   AddFromCatalogDto,
   AdminListCatalogQuery,
+  CatalogFromLinkDto,
+  CatalogSort,
   CreateCatalogSongDto,
   UpdateCatalogSongDto,
 } from './catalog.schemas.js';
@@ -67,19 +71,35 @@ export type Library = { bandId: string } | { ownerUserId: string };
 type Runner = Pick<Database, 'select' | 'insert' | 'update' | 'delete'>;
 
 const SEARCH_LIMIT = 25;
-const ADMIN_LIST_LIMIT = 200;
 
 /**
  * The global song catalog: shared facts about well-known songs. Anyone signed
  * in can search published entries and add one to a library (as a private
  * copy); admins curate entries and review the importer's drafts.
  */
+/** Ends with the id: songs can share a time or title, and pages need a fixed order. */
+function adminOrder(sort: CatalogSort): SQL[] {
+  const title = sql`lower(${catalogSongs.title})`;
+  const added = sql`coalesce(${catalogSongs.reviewedAt}, ${catalogSongs.createdAt})`;
+  const first: Record<CatalogSort, SQL[]> = {
+    newest: [desc(added)],
+    oldest: [asc(added)],
+    title: [],
+    title_desc: [desc(title)],
+    // Songs without an artist come last.
+    artist: [sql`lower(${catalogSongs.originalArtist}) asc nulls last`],
+    updated: [desc(catalogSongs.updatedAt)],
+  };
+  return [...first[sort], asc(title), asc(catalogSongs.id)];
+}
+
 @Injectable()
 export class CatalogService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly bands: BandsService,
     private readonly writers: WritersService,
+    private readonly links: SongLinksService,
   ) {}
 
   /** Published songs matching title, original artist or writer; exact and prefix title matches first. */
@@ -233,10 +253,28 @@ export class CatalogService {
 
   /* ---------------------------- admin ---------------------------- */
 
-  async adminList(query: AdminListCatalogQuery): Promise<AdminCatalogSong[]> {
-    return this.withWriters(
-      await this.query(query.status, query.q, ADMIN_LIST_LIMIT),
-    );
+  /** One page of a status, and how many songs match in all. */
+  async adminList({
+    status,
+    q,
+    sort = status === 'published' ? 'newest' : 'title',
+    limit,
+    offset,
+  }: AdminListCatalogQuery): Promise<{
+    songs: AdminCatalogSong[];
+    total: number;
+  }> {
+    const [rows, total] = await Promise.all([
+      this.db
+        .select()
+        .from(catalogSongs)
+        .where(this.matching(status, q))
+        .orderBy(...adminOrder(sort))
+        .limit(limit)
+        .offset(offset),
+      this.db.$count(catalogSongs, this.matching(status, q)),
+    ]);
+    return { songs: await this.withWriters(rows), total };
   }
 
   /** How many entries are in each state, for the admin tabs. */
@@ -275,6 +313,23 @@ export class CatalogService {
       return row;
     });
     return (await this.withWriters([entry]))[0];
+  }
+
+  /** Publishes the song on a web page: its details and link, and its lyrics if public domain. */
+  async createFromLink(
+    userId: string,
+    { url, publicDomain }: CatalogFromLinkDto,
+  ): Promise<AdminCatalogSong> {
+    const { artist, key, theme, chart, ...found } = await this.links.read(url);
+    return this.create(userId, {
+      ...found,
+      originalArtist: artist ?? undefined,
+      key: key ?? undefined,
+      theme: theme ?? undefined,
+      publicDomain,
+      chart: publicDomain ? chart : undefined,
+      allowDuplicate: false,
+    });
   }
 
   /** One entry, whatever its status, with its writers. */
@@ -369,19 +424,17 @@ export class CatalogService {
     if (dupe) throw new ConflictException('title: Already in the catalog');
   }
 
-  private query(
+  private matching(
     status: CatalogStatus,
     q: string | undefined,
-    limit: number,
     theme?: SongTheme,
-  ) {
-    const term = q?.trim().replace(/\s+/g, ' ') ?? '';
-    const lowered = term.toLowerCase();
+  ): SQL | undefined {
+    const term = searchTerm(q);
     const ofStatus = and(
       eq(catalogSongs.status, status),
       theme ? eq(catalogSongs.theme, theme) : undefined,
     );
-    const where = term
+    return term
       ? and(
           ofStatus,
           or(
@@ -402,10 +455,20 @@ export class CatalogService {
           ),
         )
       : ofStatus;
+  }
+
+  private query(
+    status: CatalogStatus,
+    q: string | undefined,
+    limit: number,
+    theme?: SongTheme,
+  ) {
+    const term = searchTerm(q);
+    const lowered = term.toLowerCase();
     return this.db
       .select()
       .from(catalogSongs)
-      .where(where)
+      .where(this.matching(status, q, theme))
       .orderBy(
         ...(term
           ? [
@@ -414,6 +477,7 @@ export class CatalogService {
           : []),
         asc(sql`lower(${catalogSongs.title})`),
         asc(catalogSongs.createdAt),
+        asc(catalogSongs.id),
       )
       .limit(limit);
   }
@@ -423,6 +487,9 @@ export class CatalogService {
     return rows.map((r) => ({ ...r, writers: credits.get(r.id) ?? [] }));
   }
 }
+
+const searchTerm = (q: string | undefined) =>
+  q?.trim().replace(/\s+/g, ' ') ?? '';
 
 function toPublic(entry: AdminCatalogSong): PublicCatalogSong {
   return {

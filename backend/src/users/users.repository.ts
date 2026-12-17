@@ -96,6 +96,10 @@ export class UsersRepository {
       .where(eq(users.id, id));
   }
 
+  async updatePassword(id: string, passwordHash: string): Promise<void> {
+    await this.db.update(users).set({ passwordHash }).where(eq(users.id, id));
+  }
+
   /** Only if `email` is still the user's address: a link sent to an old one verifies nothing. */
   async markEmailVerified(id: string, email: string): Promise<boolean> {
     const updated = await this.db

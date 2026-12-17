@@ -30,7 +30,9 @@ import {
 import { containsPattern } from '../db/search.js';
 import type { Database, Song } from '../db/types.js';
 import { type SongCredit, WritersService } from '../writers/writers.service.js';
+import { SongLinksService } from '../song-links/song-links.service.js';
 import type {
+  AddSongFromLinkDto,
   CopySongDto,
   CreateSongDto,
   ListSongsQuery,
@@ -51,6 +53,7 @@ export class SongsService {
     @InjectDrizzle() private readonly db: Database,
     private readonly bands: BandsService,
     private readonly writers: WritersService,
+    private readonly links: SongLinksService,
   ) {}
 
   /**
@@ -150,6 +153,46 @@ export class SongsService {
       return row;
     });
     return (await this.withWriters([song]))[0];
+  }
+
+  /** 409 if the library already has the song: from the same page, or with the same title and artist. */
+  async addFromLink(
+    userId: string,
+    { url, bandId }: AddSongFromLinkDto,
+  ): Promise<SongWithWriters> {
+    // Checks access too, before anything is fetched.
+    const library = await this.libraryFilter(userId, bandId ?? undefined);
+    const found = await this.links.read(url);
+    const [same] = await this.db
+      .select({ title: songs.title })
+      .from(songs)
+      .where(
+        and(
+          library,
+          or(
+            eq(songs.referenceUrl, found.referenceUrl),
+            and(
+              eq(sql`lower(trim(${songs.title}))`, found.title.toLowerCase()),
+              eq(
+                sql`coalesce(lower(trim(${songs.artist})), '')`,
+                found.artist?.toLowerCase() ?? '',
+              ),
+            ),
+          ),
+        ),
+      )
+      .limit(1);
+    if (same)
+      throw new ConflictException(
+        `url: “${same.title}” is already in that library`,
+      );
+    return this.create(userId, {
+      ...found,
+      artist: found.artist ?? undefined,
+      key: found.key ?? undefined,
+      theme: found.theme ?? undefined,
+      bandId: bandId ?? undefined,
+    });
   }
 
   /** The song row if the user can use its library, else 404. */

@@ -25,6 +25,7 @@ import { LoadMore } from '../components/LoadMore'
 import { LibraryTiles } from '../components/LibraryTiles'
 import { EmptyState, PageError } from '../components/QueryStates'
 import { SongFormDialog } from '../components/SongFormDialog'
+import { AddSongFromLinkDialog } from '../components/AddFromLinkDialog'
 import { CatalogDialog } from '../components/CatalogDialog'
 import { formatDuration } from '../lib/music'
 import { authorPath } from '../api/writers'
@@ -56,6 +57,7 @@ export function SongsPage() {
   const q = useDebouncedValue(search.trim())
   const [creating, setCreating] = useState(false)
   const [browsing, setBrowsing] = useState(false)
+  const [linking, setLinking] = useState(false)
   const navigate = useNavigate()
   const bands = useQuery(bandsQueryOptions)
 
@@ -94,6 +96,9 @@ export function SongsPage() {
           <>
             <Button variant="outline" icon={<SearchIcon />} onClick={() => setBrowsing(true)}>
               Add from catalog
+            </Button>
+            <Button variant="outline" onClick={() => setLinking(true)}>
+              Add from a link
             </Button>
             <Button icon={<PlusIcon />} onClick={() => setCreating(true)}>
               New song
@@ -226,6 +231,7 @@ export function SongsPage() {
       )}
 
       {browsing && <CatalogDialog bandId={targetBandId} checkLibrary={library} onClose={() => setBrowsing(false)} />}
+      {linking && <AddSongFromLinkDialog bandId={targetBandId} onClose={() => setLinking(false)} onAdded={(song) => navigate(`/my-songs/${song.id}`)} />}
       {creating && (
         <SongFormDialog bandId={targetBandId} onClose={() => setCreating(false)} onSaved={(song) => navigate(`/my-songs/${song.id}`)} />
       )}
@@ -338,7 +344,6 @@ function SongRow({
               </div>
             </div>
             <div className="mt-0.5 flex min-h-5 flex-wrap gap-x-2 text-sm text-white/60">
-              {song.artist && <span className="max-w-full truncate">{song.artist}</span>}
               {song.writers.length > 0 && (
                 <span className="max-w-full wrap-anywhere">
                   by{' '}
@@ -351,6 +356,12 @@ function SongRow({
                       {w.verified && <VerifiedMark size={14} className="ml-1" />}
                     </Fragment>
                   ))}
+                </span>
+              )}
+              {song.artist && (
+                <span className="max-w-full truncate">
+                  {song.writers.length > 0 && '· '}
+                  {song.artist}
                 </span>
               )}
               {song.tags.length > 0 && <span className="max-w-full truncate">{song.tags.join(' · ')}</span>}

@@ -95,6 +95,14 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
+        {/* Keeps where they were going, and takes along the email they typed. */}
+        <Link
+          to="/forgot-password"
+          state={{ ...(location.state as object | null), email: email.trim() }}
+          className="-mt-2 self-end text-sm text-white/80 underline-offset-4 hover:text-white hover:underline"
+        >
+          Forgot password?
+        </Link>
 
         <Button type="submit" size="lg" fullWidth className="mt-2" disabled={submitting}>
           {submitting ? 'Logging in…' : 'Log in'}

@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "47bcad56-c0c6-48a7-911f-f36fb444ddb5",
+  "prevIds": [
+    "074e2b48-2d9b-48d1-9725-f0a01a8b17c1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "catalog_songs",
+        "source_ref"
+      ],
+      "writes": [
+        "s|col|public.catalog_songs.source_ref",
+        "n|col|public.catalog_songs.source_ref",
+        "e|col|public.catalog_songs.source_ref"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "catalog_songs",
+        "catalog_songs_source_ref_unique"
+      ],
+      "writes": [
+        "s|idx|public.catalog_songs_source_ref_unique",
+        "n|idx|public.catalog_songs_source_ref_unique",
+        "e|idx|public.catalog_songs_source_ref_unique",
+        "n|rel|public.catalog_songs_source_ref_unique"
+      ],
+      "reads": [
+        "n|tbl|public.catalog_songs",
+        "n|sch|public",
+        "n|col|public.catalog_songs.source_ref"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "source_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "catalog_songs",
+        "name": "catalog_songs_source_ref_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source_ref",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

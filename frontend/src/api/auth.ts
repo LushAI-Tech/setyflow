@@ -99,6 +99,22 @@ export function useLogoutMutation() {
   })
 }
 
+/** Emails a reset link. Succeeds for an address without an account too: the API doesn't say. */
+export function useForgotPasswordMutation() {
+  return useMutation({
+    mutationFn: (input: { email: string }) => api<void>('/auth/password/forgot', { method: 'POST', body: input }),
+  })
+}
+
+/** Sets a new password with an emailed link's token, and signs in. Throws `ApiError`: 400 for a used or expired link. */
+export function useResetPasswordMutation() {
+  const setSignedInUser = useSetSignedInUser()
+  return useMutation({
+    mutationFn: (input: { token: string; password: string }) => api<User>('/auth/password/reset', { method: 'POST', body: input }),
+    onSuccess: setSignedInUser,
+  })
+}
+
 /** Emails a verification link to the signed-in user's address. */
 export function useSendVerificationEmail() {
   const queryClient = useQueryClient()

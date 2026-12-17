@@ -11,9 +11,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { minutes, Throttle } from '@nestjs/throttler';
 import { uuid } from '../common/validation.js';
 import '../auth/auth.types.js';
 import {
+  type AddSongFromLinkDto,
+  addSongFromLinkSchema,
   type CopySongDto,
   copySongSchema,
   type CreateSongDto,
@@ -44,6 +47,16 @@ export class SongsController {
     @Body({ schema: createSongSchema }) body: CreateSongDto,
   ) {
     return this.songs.create(userId, body);
+  }
+
+  /** Adds the song on a web page, lyrics included, to one of your libraries. */
+  @Post('from-link')
+  @Throttle({ default: { limit: 20, ttl: minutes(1) } })
+  addFromLink(
+    @CurrentUser('id') userId: string,
+    @Body({ schema: addSongFromLinkSchema }) body: AddSongFromLinkDto,
+  ) {
+    return this.songs.addFromLink(userId, body);
   }
 
   @Get(':songId')

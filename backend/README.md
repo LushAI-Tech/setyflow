@@ -55,9 +55,9 @@ Tables:
 - `setlist_items`: ordered rows (`position`) of type `song` (library song or one-off title), `break`, `set_divider`, `encore` or `note`, with per-show overrides (key, BPM, duration, capo, tuning), lead vocal, notes, `transition` (stop/segue/pause) and live-mode `live_status`.
 - `writers`: **one shared directory of authors / composers for all users**, so a name is entered once and reused. Unique ignoring case (`writers_name_unique`); the API trims and collapses spaces. Only names are shared: which songs credit a writer stays private to each library. No rename or delete through the API yet.
 - `song_writers`: a song's credits, in order, each with a role: `words_and_music`, `words` or `music`. Deleted with the song.
-- `catalog_songs`: **the global song catalog**: shared facts about well-known songs (title, original artist, year, key, BPM, time signature, length, link). A chart only for songs marked `public_domain` (`catalog_songs_chart_public_domain`). `status` is `draft` (imported, waiting for review), `published` (visible to everyone) or `rejected`. `musicbrainz_id` dedupes imports.
+- `catalog_songs`: **the global song catalog**: shared facts about well-known songs (title, original artist, year, key, BPM, time signature, length, link). A chart only for songs marked `public_domain` (`catalog_songs_chart_public_domain`). `status` is `draft` (imported, waiting for review), `published` (visible to everyone) or `rejected`. `source_ref` dedupes imports.
 - `catalog_song_writers`: a catalog song's credits, like `song_writers`.
-- `catalog_imports`: one run of the importer, with progress counts; at most one `running` at a time.
+- `catalog_imports`, and `musicbrainz_id` / `import_id` on `catalog_songs`: unused since the MusicBrainz importer was removed; to be dropped in the release after that.
 - `songs.catalog_song_id`: the catalog entry a library song was added from (cleared if the entry is deleted). `users.is_admin`: may curate the catalog; set with `yarn admin:grant <email>` (`--revoke` to remove).
 
 ## Auth
@@ -69,11 +69,13 @@ Tables:
 | `POST /auth/sign-up` | `{ email, password, displayName }` | `201` user + session cookie; `409` email taken; `400` validation |
 | `POST /auth/login` | `{ email, password }` | `200` user + session cookie; `401` "Invalid email or password" |
 | `POST /auth/logout` | – | `204`, cookie cleared |
+| `POST /auth/password/forgot` | `{ email }` | `204` whether or not the address has an account; if it does, a link to `/reset-password` is emailed (works once, for 1 hour) |
+| `POST /auth/password/reset` | `{ token, password }` | `200` user + session cookie, every other session ended; `400` expired or used link |
 | `GET /auth/me` | – | `200` signed-in user; `401` without a session |
 
 - Passwords: 8–256 characters, hashed with scrypt (`PasswordHasher`). Emails are stored lowercased; login is case-insensitive.
 - Sessions: `__Host-sid` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), 30 days max, 7 days idle.
-- Rate limits per IP: sign-up 5 / 15 min, login 10 / 15 min, everything else 100 / min (in-memory, single instance).
+- Rate limits per IP: sign-up 5 / 15 min, login 10 / 15 min, forgot password 5 / 15 min, reset 10 / 15 min, everything else 100 / min (in-memory, single instance).
 - `FRONTEND_ORIGINS` (comma-separated) lists the web app origins allowed to sign in with the cookie.
 - Tests run against in-memory Postgres (PGlite) with the real migrations, never your `DATABASE_URL`.
 
@@ -193,9 +195,11 @@ Every route needs a signed-in session. "No access" is always a **404** (ids don'
 | `POST /writers` `{name}` | any signed-in user; 201 new, 200 when that name (any casing) exists |
 | `GET /catalog?q=` | any signed-in user; published catalog songs matching title, artist or writer (max 25) |
 | `POST /catalog/:id/add` `{bandId?}` | copies a published catalog song into your personal library or a band's; 201 with the new song |
-| `GET/POST /admin/catalog`, `PATCH/DELETE /admin/catalog/:id` | admins: list by `?status=draft\|published\|rejected&q=`, create (published at once), edit, publish or reject (`{status}`), delete; 409 on a duplicate title + artist unless `allowDuplicate` |
-| `GET /admin/catalog/summary` | admins: counts per status and whether the importer is configured |
-| `POST /admin/catalog/imports` `{query, limit?}`, `GET /admin/catalog/imports[/:id]` | admins: start an import (202; 409 if one is running, 503 if not configured) and follow its progress |
+| `GET/POST /admin/catalog`, `PATCH/DELETE /admin/catalog/:id` | admins: list by `?status=draft\|published\|rejected&q=&sort=newest\|oldest\|title\|title_desc\|artist\|updated&limit=&offset=` (published songs newest first by default, others by title; 25 a page, up to 100; answers `{songs, total}`), create (published at once), edit, publish or reject (`{status}`), delete; 409 on a duplicate title + artist unless `allowDuplicate` |
+| `POST /admin/catalog/from-link` `{url, publicDomain?}` | admins: publish the song on a supported site's page. Its lyrics are kept only with `publicDomain: true` |
+| `GET /admin/catalog/summary` | admins: counts per status |
+| `GET /admin/catalog/imports` | admins: the bundled public-domain collections, with how many songs each has and how many are imported |
+| `POST /admin/catalog/imports` `{collection}` | admins: add a collection's songs as drafts, skipping any imported before; answers `{created, skipped}` |
 | `GET /setlists` | yours, your bands', and shared with you, each with `myRole` and `source` |
 | `POST /setlists`, `GET /setlists/:id` | `GET` returns items with `song`, `effective` values and a `summary` of set lengths |
 | `PATCH /setlists/:id` | editor |
@@ -210,13 +214,20 @@ Every route needs a signed-in session. "No access" is always a **404** (ids don'
 
 Item writes return the whole setlist, so the client can replace its copy in one go.
 
-### Catalog importer
+### Adding songs from a link
 
-An admin starts an import with a search (plain words, or MusicBrainz syntax such as `artist:"Hillsong Worship"`). In the background the app:
+`POST /songs/from-link` `{url, bandId?}` reads a song's page (title, singer, writers, lyrics) and adds it to a library; 409 if it's there already. `GET /song-links/sites` lists the supported sites. The server only fetches pages from those sites.
 
-1. Searches [MusicBrainz](https://musicbrainz.org) (open data, CC0), keeps one recording per song (the earliest release), and looks up its writers (composer → music, lyricist → words, writer → both). At most one request per second, as MusicBrainz asks.
-2. Sends those candidates to Claude (`claude-opus-5-5`, structured output) to drop live/remix/duplicate versions, clean titles and leave a note for the reviewer. It is told to use only facts in the input; key and BPM are left for the admin.
-3. Saves new songs as **drafts**. Nothing is visible to users until an admin publishes it. Lyrics and chord sites are never crawled.
+To support another site, write its `SongSite` (host names, which addresses are song pages, how to read one) in `src/song-links/sites/` and add it to the list in `sites/index.ts`. The web app picks it up from the API.
 
-Settings in `.env`: `MUSICBRAINZ_USER_AGENT` (e.g. `Setyflow/0.1 (you@example.com)`) and `ANTHROPIC_API_KEY` (or an `ant auth login` profile with `ANTHROPIC_PROFILE`). Without them, imports answer 503; the rest of the catalog works.
+### Public-domain import
+
+The app ships with public-domain songs in `src/catalog/public-domain/songs.json`, in two collections an admin can import:
+
+- `christmas-songs`: carols in ChordPro from [pathawks/christmas-songs](https://github.com/pathawks/christmas-songs), some with chords.
+- `open-hymnal`: hymn lyrics from the [Open Hymnal Project](https://github.com/mzealey/openhymnal). Only files marked "copyright: public domain" are included. Lyrics only, except ten hymns whose chords the build script works out from the four-part music (`WITH_CHORDS`); their notes ask for a play-through before publishing.
+
+Songs arrive as **drafts**, with the source's credits in the review note, and stay hidden until an admin publishes them. Importing again only adds songs that aren't there yet; rejected ones stay rejected. Delete a song and it can be imported again. Public domain differs between countries, so check the notes before publishing.
+
+To rebuild the file from newer sources, clone both repositories and run `yarn catalog:build-public-domain <openhymnal> <christmas-songs>`. The script explains how it turns sheet music into verses.
 
