@@ -2,8 +2,8 @@
 set -e
 cd "$(dirname "$0")"
 
-git fetch --depth 1 --single-branch origin master
-git reset --hard origin/master
+git fetch --depth 1 origin master
+git reset --hard FETCH_HEAD
 # The build needs devDependencies (nest, typescript), even when NODE_ENV=production.
 yarn install --frozen-lockfile --production=false
 yarn run build
