@@ -11,20 +11,13 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BandsModule } from './bands/bands.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { frontendOrigins } from './common/frontend-origins.js';
 import { relations } from './db/schema.js';
 import { SetlistsModule } from './setlists/setlists.module.js';
 import { SongsModule } from './songs/songs.module.js';
 import { WritersModule } from './writers/writers.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
-
-/** Comma-separated list in FRONTEND_ORIGINS, e.g. "http://localhost:5173". */
-function trustedOrigins(config: ConfigService): string[] {
-  return (config.get<string>('FRONTEND_ORIGINS') ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-}
 
 @Module({
   imports: [
@@ -54,7 +47,7 @@ function trustedOrigins(config: ConfigService): string[] {
         session: {
           absoluteTtl: '30d',
           idleTtl: '7d',
-          trustedOrigins: trustedOrigins(config),
+          trustedOrigins: frontendOrigins(config),
           metadata: (request) => ({
             userAgent: request.headers['user-agent'],
             ip: request.ip,
